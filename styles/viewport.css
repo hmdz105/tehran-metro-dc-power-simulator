@@ -1,0 +1,172 @@
+/* =========================================================================
+   Schematic Viewport, Floating Toolbars, Legend & SVG Animations
+   ========================================================================= */
+#viewport {
+  flex: 1 1 auto;
+  position: relative;
+  background: radial-gradient(circle at 50% 40%, #101b30 0%, #070c18 100%);
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+}
+#viewport:active { cursor: grabbing; }
+
+#schematic-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Camera Toolbar (Top-Left Floating) */
+#camera-toolbar {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 15;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  background: rgba(15, 23, 42, 0.88);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 4px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.cam-btn {
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.cam-btn:hover { background: #1e293b; color: #fff; }
+.cam-btn.active { background: rgba(8, 145, 178, 0.35); color: #67e8f9; }
+.cam-btn.locked { background: rgba(245, 158, 11, 0.25); color: #fcd34d; }
+
+/* Floating Tab to Restore Collapsed Side Drawer */
+#floating-drawer-tab {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 16;
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(34, 211, 238, 0.45);
+  color: #67e8f9;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+#floating-drawer-tab:hover { background: #1e293b; }
+
+/* Icon-Only Floating Bar for Full-Screen Clean Diagram View (ZERO Text) */
+#clean-mode-floating-bar {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 25;
+  display: none;
+  align-items: center;
+  gap: 4px;
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(71, 85, 105, 0.75);
+  border-radius: 11px;
+  padding: 4px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  opacity: 0.72;
+  transition: opacity 0.2s;
+}
+#clean-mode-floating-bar:hover { opacity: 1; }
+
+.icon-pill-btn {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  color: #f8fafc;
+  background: #1e293b;
+  transition: background 0.15s;
+  touch-action: manipulation;
+}
+.icon-pill-btn:hover { background: #334155; }
+.icon-pill-btn.cyan { background: #0891b2; }
+.icon-pill-btn.cyan:hover { background: #06b6d4; }
+.icon-pill-btn.emerald { background: #10b981; color: #022c22; }
+.icon-pill-btn.emerald:hover { background: #34d399; }
+.icon-pill-btn.amber {
+  background: rgba(245, 158, 11, 0.22);
+  border-color: rgba(245, 158, 11, 0.5);
+  color: #fcd34d;
+}
+
+/* Bottom Legend Overlay */
+#legend-overlay {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  z-index: 15;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  background: rgba(15, 23, 42, 0.88);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-size: 10.5px;
+  color: #cbd5e1;
+  max-width: calc(100% - 20px);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+/* Interactive SVG Cursors & Animations */
+.interactive-breaker, .interactive-btn { cursor: pointer; }
+.interactive-breaker:hover .breaker-hit { fill: rgba(56, 189, 248, 0.18); }
+.interactive-btn:hover .btn-halo { opacity: 1; }
+
+.wire-flow {
+  stroke-dasharray: 8 10;
+  animation: flowDash 0.75s linear infinite;
+}
+.wire-flow-rev {
+  stroke-dasharray: 8 10;
+  animation: flowDashRev 0.75s linear infinite;
+}
+@keyframes flowDash {
+  from { stroke-dashoffset: 18; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes flowDashRev {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: 18; }
+}

@@ -1,0 +1,21 @@
+/* =========================================================================
+   Mobile & Tablet Responsive Split-Screen Layout (< 1024px)
+   ========================================================================= */
+@media (max-width: 1023px) {
+  #workspace {
+    flex-direction: column;
+  }
+  #control-drawer {
+    width: 100%;
+    height: 44dvh;
+    border-left: none;
+    border-top: 1px solid var(--border);
+  }
+  #control-drawer.collapsed {
+    width: 100% !important;
+    height: 0 !important;
+    border-top-width: 0 !important;
+  }
+  .hdr-subtitle { display: none; }
+  #legend-overlay { display: none; }
+}

@@ -1,0 +1,332 @@
+// =========================================================================
+// UI Controls, Step/Play Controller, Cab Buttons, Faults & Keyboard Bindings
+// =========================================================================
+import { STEP_RELAY_DELAY, MCB_QUICK_CONTROLS } from '../state/constants.js';
+import { state, clearCircuitNodes, resetAllGlows, updateRelayGlowEffects } from '../state/store.js';
+import { steps } from '../simulation/steps.js';
+import { triggerFlybackIfDropped } from '../simulation/solver.js';
+import { renderVisuals } from '../renderer/visualRenderer.js';
+import { setCamera, zoomBy, toggleAutoFocus } from './camera.js';
+
+export function updateStepAndPlayUI() {
+  const st = steps[state.currentStep];
+  const total = steps.length;
+  const num = state.currentStep + 1;
+
+  const hdrBadge = document.getElementById('hdr-step-badge');
+  if (hdrBadge) hdrBadge.textContent = state.mode === 'live' ? 'LIVE' : `Step ${num}/${total}`;
+
+  const counterLbl = document.getElementById('step-counter-label');
+  if (counterLbl) counterLbl.textContent = `${num} / ${total}`;
+
+  const modeBadge = document.getElementById('mode-indicator-badge');
+  if (modeBadge) {
+    modeBadge.textContent = state.mode === 'live' ? 'LIVE PLAY MODE' : 'STEP-BY-STEP MODE';
+    modeBadge.style.color = state.mode === 'live' ? '#34d399' : '#67e8f9';
+  }
+
+  const sel = document.getElementById('step-selector');
+  if (sel) sel.value = String(state.currentStep);
+
+  const pathBox = document.getElementById('step-path-box');
+  if (pathBox) pathBox.textContent = st.pathLabel;
+  const tEn = document.getElementById('step-title-en');
+  if (tEn) tEn.textContent = st.titleEn;
+  const dEn = document.getElementById('step-desc-en');
+  if (dEn) dEn.textContent = st.descEn;
+  const tFa = document.getElementById('step-title-fa');
+  if (tFa) tFa.textContent = st.titleFa;
+  const dFa = document.getElementById('step-desc-fa');
+  if (dFa) dFa.textContent = st.descFa;
+
+  const isLive = state.mode === 'live';
+  const hdrPlayBtn = document.getElementById('hdr-play-btn');
+  const hdrPlayIcon = document.getElementById('hdr-play-icon');
+  const hdrPlayLbl = document.getElementById('hdr-play-label');
+  if (hdrPlayBtn && hdrPlayIcon && hdrPlayLbl) {
+    hdrPlayIcon.textContent = isLive ? '⏸' : '▶';
+    hdrPlayLbl.textContent = isLive ? 'Pause' : 'Play';
+    hdrPlayBtn.className = isLive ? 'btn btn-amber' : 'btn btn-emerald';
+    hdrPlayBtn.style.padding = '5px 9px';
+  }
+
+  const drawerPlay = document.getElementById('drawer-play-btn');
+  if (drawerPlay) {
+    drawerPlay.textContent = isLive ? '⏸ Pause Live' : '▶ Play Live';
+    drawerPlay.className = isLive ? 'btn btn-amber' : 'btn btn-emerald';
+  }
+
+  const cleanPlay = document.getElementById('clean-play-btn');
+  if (cleanPlay) {
+    cleanPlay.textContent = isLive ? '⏸' : '▶';
+    cleanPlay.className = isLive ? 'icon-pill-btn amber font-mono-tech' : 'icon-pill-btn emerald font-mono-tech';
+  }
+}
+
+export function goToStep(index) {
+  state.mode = 'step';
+  state.currentStep = Math.max(0, Math.min(steps.length - 1, index));
+  state.stepElapsed = 0;
+  state.stepTimerElapsed = 0;
+  state.stepPostTimerElapsed = 0;
+
+  // Baseline from completed previous step so ONLY changing relays trigger sequential glow!
+  resetAllGlows();
+  clearCircuitNodes();
+  if (state.currentStep > 0) {
+    steps[state.currentStep - 1].apply(STEP_RELAY_DELAY);
+  }
+  state.prevCoils = { ...state.coils };
+  state.prevTimedContacts = {
+    KC3: state.contactStates.KC3 || state.kc3Timer > 0,
+    KC4: state.contactStates.KC4 || state.kc4Timer > 0
+  };
+
+  const beforeCoils = { ...state.coils };
+  steps[state.currentStep].apply(0);
+  triggerFlybackIfDropped(beforeCoils, state.coils);
+  updateRelayGlowEffects(0.001);
+
+  if (state.autoCamera && steps[state.currentStep].camera) {
+    setCamera(steps[state.currentStep].camera);
+  }
+  updateStepAndPlayUI();
+  renderVisuals();
+}
+
+export function nextStep() {
+  goToStep((state.currentStep + 1) % steps.length);
+}
+
+export function prevStep() {
+  goToStep((state.currentStep - 1 + steps.length) % steps.length);
+}
+
+export function togglePlayPause() {
+  if (state.mode === 'step') {
+    state.mode = 'live';
+    state.sbtPressed = false;
+    state.fbtPressed = false;
+  } else {
+    state.mode = 'step';
+  }
+  updateStepAndPlayUI();
+}
+
+export function pressSBT() {
+  if (state.mode !== 'live') {
+    state.mode = 'live';
+    updateStepAndPlayUI();
+  }
+  state.sbtPressed = true;
+}
+
+export function releaseSBT() {
+  state.sbtPressed = false;
+}
+
+export function pressFBT() {
+  if (state.mode !== 'live') {
+    state.mode = 'live';
+    updateStepAndPlayUI();
+  }
+  state.fbtPressed = true;
+}
+
+export function releaseFBT() {
+  state.fbtPressed = false;
+}
+
+export function toggle750V(val) {
+  state.has750V = val;
+  if (state.mode === 'step') {
+    steps[state.currentStep].apply(state.stepElapsed);
+    renderVisuals();
+  }
+}
+
+export function toggleAcm1Fault(val) {
+  state.acm1Fault = val;
+  if (state.mode === 'step') {
+    steps[state.currentStep].apply(state.stepElapsed);
+    renderVisuals();
+  }
+}
+
+export function setTimerSpeed(spd) {
+  state.timeScale = spd;
+  const b1 = document.getElementById('spd-1x');
+  const b5 = document.getElementById('spd-5x');
+  if (b1) b1.className = spd === 1 ? 'btn btn-cyan' : 'btn';
+  if (b5) b5.className = spd === 5 ? 'btn btn-cyan' : 'btn';
+}
+
+export function buildMcbControlGrid() {
+  const grid = document.getElementById('mcb-control-grid');
+  if (!grid) return;
+  grid.innerHTML = '';
+  MCB_QUICK_CONTROLS.forEach(k => {
+    const closed = !!state.breakers[k.id];
+    const btn = document.createElement('button');
+    btn.className = `mcb-btn font-mono-tech ${closed ? 'closed' : 'open'}`;
+    btn.innerHTML = `<span>${k.id} ${closed ? 'ON' : 'OFF'}</span><span style="font-size:9px;opacity:0.8;">${k.sub}</span>`;
+    btn.addEventListener('click', () => toggleBreaker(k.id));
+    grid.appendChild(btn);
+  });
+}
+
+export function toggleBreaker(id) {
+  state.breakers[id] = !state.breakers[id];
+  buildMcbControlGrid();
+  if (state.mode === 'step') {
+    steps[state.currentStep].apply(state.stepElapsed);
+  }
+  renderVisuals();
+}
+
+export function toggleControlDrawer(forceOpen) {
+  state.drawerOpen = typeof forceOpen === 'boolean' ? forceOpen : !state.drawerOpen;
+  const drawer = document.getElementById('control-drawer');
+  const floatTab = document.getElementById('floating-drawer-tab');
+  const hdrLbl = document.getElementById('hdr-drawer-label');
+
+  if (drawer) drawer.classList.toggle('collapsed', !state.drawerOpen);
+  if (floatTab) floatTab.style.display = (!state.drawerOpen && !state.cleanView) ? 'inline-flex' : 'none';
+  if (hdrLbl) hdrLbl.textContent = state.drawerOpen ? 'Hide Panel ▶' : '◀ Show Panel';
+}
+
+export function toggleCleanView(forceState) {
+  state.cleanView = typeof forceState === 'boolean' ? forceState : !state.cleanView;
+  const header = document.getElementById('main-header');
+  const camBar = document.getElementById('camera-toolbar');
+  const legend = document.getElementById('legend-overlay');
+  const floatTab = document.getElementById('floating-drawer-tab');
+  const cleanBar = document.getElementById('clean-mode-floating-bar');
+
+  if (state.cleanView) {
+    toggleControlDrawer(false);
+    if (header) header.classList.add('hidden');
+    if (camBar) camBar.classList.add('hidden');
+    if (legend) legend.classList.add('hidden');
+    if (floatTab) floatTab.style.display = 'none';
+    if (cleanBar) cleanBar.style.display = 'flex';
+    if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    }
+  } else {
+    if (header) header.classList.remove('hidden');
+    if (camBar) camBar.classList.remove('hidden');
+    if (legend) legend.classList.remove('hidden');
+    if (cleanBar) cleanBar.style.display = 'none';
+    toggleControlDrawer(true);
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+  }
+}
+
+export function populateStepSelector() {
+  const sel = document.getElementById('step-selector');
+  if (!sel) return;
+  sel.innerHTML = '';
+  steps.forEach((s, idx) => {
+    const opt = document.createElement('option');
+    opt.value = String(idx);
+    opt.textContent = s.shortLabel;
+    sel.appendChild(opt);
+  });
+}
+
+export function bindUIEvents() {
+  // Action buttons (header, drawer, clean floating bar)
+  document.querySelectorAll('[data-action]').forEach(btn => {
+    const action = btn.getAttribute('data-action');
+    btn.addEventListener('click', () => {
+      switch (action) {
+        case 'prev-step': prevStep(); break;
+        case 'next-step': nextStep(); break;
+        case 'toggle-play': togglePlayPause(); break;
+        case 'enter-clean-view': toggleCleanView(true); break;
+        case 'exit-clean-view': toggleCleanView(false); break;
+        case 'toggle-drawer': toggleControlDrawer(); break;
+        case 'open-drawer': toggleControlDrawer(true); break;
+        case 'close-drawer': toggleControlDrawer(false); break;
+        case 'toggle-autofocus': toggleAutoFocus(); break;
+        default: break;
+      }
+    });
+  });
+
+  // Camera presets
+  document.querySelectorAll('[data-camera]').forEach(btn => {
+    const preset = btn.getAttribute('data-camera');
+    btn.addEventListener('click', () => setCamera(preset));
+  });
+
+  // Zoom controls
+  document.querySelectorAll('[data-zoom]').forEach(btn => {
+    const factor = parseFloat(btn.getAttribute('data-zoom'));
+    btn.addEventListener('click', () => zoomBy(factor));
+  });
+
+  // Timer speed buttons
+  document.querySelectorAll('[data-speed]').forEach(btn => {
+    const spd = parseInt(btn.getAttribute('data-speed'), 10);
+    btn.addEventListener('click', () => setTimerSpeed(spd));
+  });
+
+  // Step selector dropdown
+  const stepSel = document.getElementById('step-selector');
+  if (stepSel) {
+    stepSel.addEventListener('change', (e) => goToStep(parseInt(e.target.value, 10)));
+  }
+
+  // Checkboxes
+  const chkAutoCam = document.getElementById('chk-autocam');
+  if (chkAutoCam) {
+    chkAutoCam.addEventListener('change', (e) => toggleAutoFocus(e.target.checked));
+  }
+  const chk750v = document.getElementById('chk-750v');
+  if (chk750v) {
+    chk750v.addEventListener('change', (e) => toggle750V(e.target.checked));
+  }
+  const chkAcm1Fault = document.getElementById('chk-acm1-fault');
+  if (chkAcm1Fault) {
+    chkAcm1Fault.addEventListener('change', (e) => toggleAcm1Fault(e.target.checked));
+  }
+
+  // Cab pushbuttons (SBT & FBT)
+  const btnSbt = document.getElementById('btn-sbt');
+  if (btnSbt) {
+    btnSbt.addEventListener('mousedown', pressSBT);
+    btnSbt.addEventListener('mouseup', releaseSBT);
+    btnSbt.addEventListener('mouseleave', releaseSBT);
+    btnSbt.addEventListener('touchstart', (e) => { e.preventDefault(); pressSBT(); }, { passive: false });
+    btnSbt.addEventListener('touchend', releaseSBT);
+  }
+  const btnFbt = document.getElementById('btn-fbt');
+  if (btnFbt) {
+    btnFbt.addEventListener('mousedown', pressFBT);
+    btnFbt.addEventListener('mouseup', releaseFBT);
+    btnFbt.addEventListener('mouseleave', releaseFBT);
+    btnFbt.addEventListener('touchstart', (e) => { e.preventDefault(); pressFBT(); }, { passive: false });
+    btnFbt.addEventListener('touchend', releaseFBT);
+  }
+
+  // Fullscreen exit sync
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement && state.cleanView) {
+      toggleCleanView(false);
+    }
+  });
+
+  // Keyboard shortcuts
+  window.addEventListener('keydown', (e) => {
+    if (e.target && (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT')) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); nextStep(); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); prevStep(); }
+    else if (e.key === ' ') { e.preventDefault(); togglePlayPause(); }
+    else if (e.key === 'h' || e.key === 'H' || e.key === 'f' || e.key === 'F') { e.preventDefault(); toggleCleanView(); }
+    else if (e.key === 'l' || e.key === 'L') { e.preventDefault(); toggleAutoFocus(); }
+  });
+}

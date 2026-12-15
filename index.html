@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Tehran Metro AC Train — DC Power Supply Circuit (DKZ11A-00-00-000DY Sh.12)</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Cpath d='M36 10L16 36h14l-2 18 20-26H34l2-18z' fill='%2322d3ee'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles/main.css" />
+</head>
+<body>
+  <div id="app-shell">
+    <!-- =======================================================================
+         TOP HEADER BAR
+         ======================================================================= -->
+    <header id="main-header">
+      <div class="hdr-brand">
+        <span class="hdr-badge font-mono-tech">DKZ11A · Sh.12</span>
+        <div class="hdr-titles">
+          <div class="hdr-title">Tehran Metro AC Train — DC Power Supply Circuit</div>
+          <div class="hdr-subtitle">Changchun Railway Vehicles Co., Ltd. · 110VDC / 24VDC Train Schematic</div>
+          <div class="hdr-credit">Simulation and code by Hamed Zafari. Tehran Urban &amp; Suburban Railway Co (TUSRC)</div>
+        </div>
+      </div>
+
+      <div class="hdr-controls">
+        <!-- Quick Step & Live Play Controls -->
+        <div class="step-pill">
+          <button data-action="prev-step" title="Previous Step (Left Arrow)" class="btn" style="padding:5px 8px;">◀ Prev</button>
+          <span id="hdr-step-badge" class="font-mono-tech" style="padding:0 6px;font-size:11px;font-weight:700;color:#67e8f9;">Step 1/9</span>
+          <button data-action="next-step" title="Next Step (Right Arrow)" class="btn btn-cyan" style="padding:5px 8px;">Next ▶</button>
+          <div class="divider-v"></div>
+          <button id="hdr-play-btn" data-action="toggle-play" title="Play / Pause Live Simulation (Space)" class="btn btn-emerald" style="padding:5px 9px;">
+            <span id="hdr-play-icon">▶</span>
+            <span id="hdr-play-label">Play</span>
+          </button>
+        </div>
+
+        <!-- PVL1 Quick Readout -->
+        <div class="status-chip font-mono-tech">
+          <span style="color:#94a3b8;">PVL1:</span>
+          <span id="hdr-pvl1" style="color:#fbbf24;font-weight:700;">0.0V</span>
+        </div>
+
+        <!-- Full Screen Clean Diagram View (Zero Surrounding Text) -->
+        <button id="clean-view-btn" data-action="enter-clean-view" title="Full Screen Wiring Diagram Without Surrounding Text (Shortcut: F or H)" class="btn btn-outline-amber">
+          <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+          </svg>
+          <span>Full Screen Diagram</span>
+        </button>
+
+        <!-- Toggle Side/Bottom Panel -->
+        <button id="hdr-drawer-btn" data-action="toggle-drawer" title="Hide or Show Description & Control Panel" class="btn btn-outline">
+          <span id="hdr-drawer-label">Hide Panel ▶</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- =======================================================================
+         MAIN WORKSPACE (SVG SCHEMATIC VIEWPORT + COLLAPSIBLE GUIDE DRAWER)
+         ======================================================================= -->
+    <main id="workspace">
+      <!-- Interactive Pan & Zoom Schematic Viewport -->
+      <section id="viewport">
+        <!-- Camera Presets & Zoom Toolbar -->
+        <div id="camera-toolbar">
+          <button class="cam-btn" id="cam-full" data-camera="full">Full Train</button>
+          <button class="cam-btn" id="cam-core" data-camera="core">T1/T2 + Cab</button>
+          <button class="cam-btn" id="cam-startup" data-camera="startup">Relays &amp; ACM</button>
+          <button class="cam-btn" id="cam-shutdown" data-camera="shutdown">DX89 / MVB</button>
+          <div class="divider-v"></div>
+          <button class="cam-btn" data-zoom="1.22" title="Zoom In">＋</button>
+          <button class="cam-btn" data-zoom="0.82" title="Zoom Out">－</button>
+          <div class="divider-v"></div>
+          <button class="cam-btn active" id="cam-focus-btn" data-action="toggle-autofocus" title="Keep View Static / Toggle Auto-Focus (Shortcut: L)">🎯 Auto-Focus</button>
+        </div>
+
+        <!-- Floating Button to Re-Open Collapsed Panel -->
+        <button id="floating-drawer-tab" data-action="open-drawer">
+          ◀ Show Guide &amp; Controls
+        </button>
+
+        <!-- Icon-Only Floating Controls for Full-Screen Clean Diagram View (ZERO Text) -->
+        <div id="clean-mode-floating-bar">
+          <button data-action="prev-step" title="Previous Step (Left Arrow)" aria-label="Previous Step" class="icon-pill-btn">
+            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+          <button data-action="next-step" title="Next Step (Right Arrow)" aria-label="Next Step" class="icon-pill-btn cyan">
+            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+          <button id="clean-play-btn" data-action="toggle-play" title="Play / Pause (Space)" aria-label="Play or Pause" class="icon-pill-btn emerald font-mono-tech" style="font-weight:700;font-size:13px;">▶</button>
+          <button id="clean-focus-btn" data-action="toggle-autofocus" title="Keep View Static / Toggle Auto-Focus (Shortcut: L)" aria-label="Toggle Static View Lock" class="icon-pill-btn"></button>
+          <div class="divider-v"></div>
+          <button data-zoom="1.22" title="Zoom In" aria-label="Zoom In" class="icon-pill-btn">
+            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
+          <button data-zoom="0.82" title="Zoom Out" aria-label="Zoom Out" class="icon-pill-btn">
+            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14" />
+            </svg>
+          </button>
+          <div class="divider-v"></div>
+          <button data-action="exit-clean-view" title="Exit Full Screen Diagram (Esc / F / H)" aria-label="Exit Full Screen" class="icon-pill-btn amber">
+            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 9V4m0 5H4m0 0l5-5m6 5V4m0 5h5m0 0l-5-5M9 15v5m0-5H4m0 0l5 5m6-5v5m0-5h5m0 0l-5 5" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Bottom Color Legend Overlay -->
+        <div id="legend-overlay">
+          <span class="legend-item"><span class="legend-dot" style="background:#f59e0b;"></span>Battery / Control (101–122)</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#10b981;"></span>Main Bus 110 / Charging (103a↔103)</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#ef4444;"></span>Shutdown Bus 123 / Coil ON Glow</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#3b82f6;"></span>Coil &amp; Contactor OFF Glow</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#a855f7;"></span>24VDC Cab (DCCP1)</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#9ca3af;"></span>Ground Return (100 / 24B)</span>
+        </div>
+
+        <!-- High-Resolution Orthogonal Schematic SVG (ViewBox: 5140 x 1360) -->
+        <svg id="schematic-svg" viewBox="0 0 5140 1360" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <!-- Red Glow Filter (Relay Energizing) -->
+            <filter id="glow-red" x="-60%" y="-60%" width="220%" height="220%">
+              <feGaussianBlur stdDeviation="5.5" result="blur" />
+              <feFlood flood-color="#ef4444" flood-opacity="0.95" result="color" />
+              <feComposite in="color" in2="blur" operator="in" result="glow" />
+              <feMerge>
+                <feMergeNode in="glow" />
+                <feMergeNode in="glow" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            <!-- Blue Glow Filter (Relay De-energizing) -->
+            <filter id="glow-blue" x="-60%" y="-60%" width="220%" height="220%">
+              <feGaussianBlur stdDeviation="5.5" result="blur" />
+              <feFlood flood-color="#3b82f6" flood-opacity="0.95" result="color" />
+              <feComposite in="color" in2="blur" operator="in" result="glow" />
+              <feMerge>
+                <feMergeNode in="glow" />
+                <feMergeNode in="glow" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            <!-- Cyan Flyback Diode Flash Filter -->
+            <filter id="glow-cyan" x="-60%" y="-60%" width="220%" height="220%">
+              <feGaussianBlur stdDeviation="4" result="blur" />
+              <feFlood flood-color="#22d3ee" flood-opacity="0.9" result="color" />
+              <feComposite in="color" in2="blur" operator="in" result="glow" />
+              <feMerge>
+                <feMergeNode in="glow" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
+
+          <!-- Pan/Zoom Transform Group -->
+          <g id="world-group">
+            <!-- Engineering Drawing Outer Border -->
+            <rect x="20" y="20" width="5100" height="1320" fill="#0c1322" stroke="#334155" stroke-width="2.5" rx="8" />
+            <rect x="30" y="30" width="5080" height="1300" fill="none" stroke="#1e293b" stroke-width="1" />
+
+            <!-- 4-Car Section Headers -->
+            <g id="car-headers" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-weight="700" font-size="18">
+              <rect x="45" y="42" width="530" height="32" rx="6" fill="#1e293b" stroke="#334155" />
+              <text x="310" y="64" text-anchor="middle" fill="#e2e8f0">M1 / M2  (Motor Car)</text>
+
+              <rect x="610" y="42" width="605" height="32" rx="6" fill="#1e293b" stroke="#334155" />
+              <text x="912" y="64" text-anchor="middle" fill="#e2e8f0">Ma  (Motor Car w/ Aux)</text>
+
+              <rect x="1250" y="42" width="2105" height="32" rx="6" fill="#1e293b" stroke="#334155" />
+              <text x="2302" y="64" text-anchor="middle" fill="#38bdf8">T1 / T2  (Trailer Car — Batteries GB1/GB2, ACM1/ACM2 &amp; Relay Control Logic)</text>
+
+              <rect x="3390" y="42" width="1705" height="32" rx="6" fill="#1e293b" stroke="#334155" />
+              <text x="4242" y="64" text-anchor="middle" fill="#e2e8f0">Mc1 / Mc2  (Driving Cab Car — SBT, FBT, PVL1, DCCP1 &amp; Cab Consumers)</text>
+            </g>
+
+            <!-- Layered Drawing Groups -->
+            <g id="layer-wires-base"></g>
+            <g id="layer-wires-flow"></g>
+            <g id="layer-connectors"></g>
+            <g id="layer-components"></g>
+
+            <!-- Authentic Engineering Title Block (Bottom Right) -->
+            <g transform="translate(4530, 1164)">
+              <rect x="0" y="0" width="570" height="156" fill="#0f172a" stroke="#475569" stroke-width="1.5" rx="4" />
+              <line x1="0" y1="54" x2="570" y2="54" stroke="#475569" stroke-width="1.2" />
+              <line x1="0" y1="110" x2="570" y2="110" stroke="#475569" stroke-width="1.2" />
+              <line x1="245" y1="54" x2="245" y2="156" stroke="#475569" stroke-width="1.2" />
+              <text x="285" y="23" text-anchor="middle" fill="#e2e8f0" font-size="14.5" font-weight="700">CHANGCHUN RAILWAY VEHICLES CO., LTD.  (长春轨道客车股份有限公司)</text>
+              <text x="285" y="43" text-anchor="middle" fill="#38bdf8" font-size="11.2" font-weight="600">Simulation and code by Hamed Zafari. Tehran Urban &amp; Suburban Railway Co (TUSRC)</text>
+              <text x="122" y="76" text-anchor="middle" fill="#94a3b8" font-size="11.5">STAGE: S / A  |  SCALE: 1:1</text>
+              <text x="122" y="98" text-anchor="middle" fill="#94a3b8" font-size="11.5">TOT SH: 56  |  SH NO: 12</text>
+              <text x="122" y="138" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="700">TEHRAN METRO AC TRAIN</text>
+              <text x="407" y="80" text-anchor="middle" fill="#f8fafc" font-size="15" font-weight="700">DC POWER SUPPLY CIRCUIT</text>
+              <text x="407" y="100" text-anchor="middle" fill="#94a3b8" font-size="12">(直流电源电路)</text>
+              <text x="407" y="140" text-anchor="middle" fill="#fbbf24" font-family="ui-monospace, monospace" font-size="16" font-weight="700">DKZ11A-00-00-000DY</text>
+            </g>
+          </g>
+        </svg>
+      </section>
+
+      <!-- Collapsible Bilingual Step-by-Step Guide & Interactive Control Drawer -->
+      <aside id="control-drawer">
+        <div class="drawer-header">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span id="mode-indicator-badge" class="hdr-badge font-mono-tech" style="font-size:10px;">STEP-BY-STEP MODE</span>
+            <span id="step-counter-label" class="font-mono-tech" style="font-size:12px;font-weight:700;color:#cbd5e1;">1 / 9</span>
+          </div>
+          <button data-action="close-drawer" title="Collapse Panel" class="btn" style="padding:4px 8px;font-size:11px;">Hide ▶</button>
+        </div>
+
+        <div class="drawer-scroll">
+          <!-- Step-by-Step Pacing Card -->
+          <div class="card">
+            <div class="card-title">
+              <span>Electricity Flow Walkthrough</span>
+              <label style="display:inline-flex;align-items:center;gap:5px;font-size:10.5px;color:#cbd5e1;text-transform:none;cursor:pointer;">
+                <input type="checkbox" id="chk-autocam" checked />
+                Auto-Focus
+              </label>
+            </div>
+
+            <div class="step-nav-grid">
+              <button data-action="prev-step" class="btn">◀ Previous</button>
+              <button data-action="next-step" class="btn btn-cyan">Next ▶</button>
+              <button id="drawer-play-btn" data-action="toggle-play" class="btn btn-emerald">▶ Play Live</button>
+            </div>
+
+            <select id="step-selector" class="step-select"></select>
+
+            <div id="step-path-box" class="path-box font-mono-tech"></div>
+
+            <div style="margin-top:9px;font-size:13px;font-weight:700;color:#f8fafc;" id="step-title-en"></div>
+            <div class="step-desc-en" id="step-desc-en"></div>
+
+            <div class="step-desc-fa font-fa">
+              <div style="font-weight:700;color:#fbbf24;margin-bottom:3px;" id="step-title-fa"></div>
+              <div id="step-desc-fa"></div>
+            </div>
+          </div>
+
+          <!-- Cab Pushbuttons (Live Interactive Control) -->
+          <div class="card">
+            <div class="card-title">
+              <span>Driver Cab Pushbuttons (Live Mode)</span>
+              <span class="font-mono-tech" style="font-size:10px;color:#38bdf8;">Mc1 / Mc2</span>
+            </div>
+            <div class="cab-btn-grid">
+              <button id="btn-sbt" class="btn btn-red" style="padding:10px 8px;flex-direction:column;gap:2px;">
+                <span>SBT — START</span>
+                <span style="font-size:9.5px;opacity:0.9;">Press &amp; Hold (121 → 122)</span>
+              </button>
+              <button id="btn-fbt" class="btn btn-red" style="padding:10px 8px;flex-direction:column;gap:2px;">
+                <span>FBT — STOP</span>
+                <span style="font-size:9.5px;opacity:0.9;">Press &amp; Hold (110 → 123)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Live Telemetry Dashboard -->
+          <div class="card">
+            <div class="card-title"><span>Live Electrical Telemetry</span></div>
+            <div class="telemetry-grid font-mono-tech">
+              <div class="tele-cell">
+                <div class="tele-label">PVL1 Cab Voltmeter</div>
+                <div class="tele-val" id="tele-pvl1" style="color:#fbbf24;">0.0 VDC</div>
+              </div>
+              <div class="tele-cell">
+                <div class="tele-label">DCCP1 (24VDC Cab)</div>
+                <div class="tele-val" id="tele-dccp1" style="color:#94a3b8;">OFF (0V)</div>
+              </div>
+              <div class="tele-cell">
+                <div class="tele-label">KC3 / KC4 Off-Delay</div>
+                <div class="tele-val" id="tele-timer" style="color:#38bdf8;">0.0 s</div>
+              </div>
+              <div class="tele-cell">
+                <div class="tele-label">DX89 → MVB → VCU</div>
+                <div class="tele-val" id="tele-dx89" style="color:#94a3b8;">STANDBY</div>
+              </div>
+              <div class="tele-cell">
+                <div class="tele-label">ACM1 &amp; GB1</div>
+                <div class="tele-val" id="tele-acm1" style="color:#94a3b8;">OFF</div>
+              </div>
+              <div class="tele-cell">
+                <div class="tele-label">ACM2 &amp; GB2</div>
+                <div class="tele-val" id="tele-acm2" style="color:#94a3b8;">OFF</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Simulation Faults & Speed Options -->
+          <div class="card">
+            <div class="card-title"><span>System Conditions &amp; Fault Tests</span></div>
+            <div class="toggle-row">
+              <span>750VDC Third-Rail Available (LVR)</span>
+              <input type="checkbox" id="chk-750v" checked />
+            </div>
+            <div class="toggle-row">
+              <span>Isolate / Fault ACM1 (Test Note 5)</span>
+              <input type="checkbox" id="chk-acm1-fault" />
+            </div>
+            <div class="toggle-row">
+              <span>KC3/KC4 Timer Speed</span>
+              <div style="display:flex;gap:4px;">
+                <button id="spd-1x" data-speed="1" class="btn btn-cyan" style="padding:3px 8px;font-size:10.5px;">1x (30s)</button>
+                <button id="spd-5x" data-speed="5" class="btn" style="padding:3px 8px;font-size:10.5px;">5x (6s)</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Key Miniature Circuit Breakers (MCBs) -->
+          <div class="card">
+            <div class="card-title">
+              <span>Key Circuit Breakers (Click to Trip/Reset)</span>
+            </div>
+            <div id="mcb-control-grid" class="mcb-grid"></div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

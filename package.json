@@ -1,0 +1,22 @@
+{
+  "name": "tehran-metro-dc-power-simulator",
+  "version": "1.0.0",
+  "description": "Offline-capable interactive DC Power Supply Circuit Simulator for Tehran Metro AC Train (DKZ11A-00-00-000DY Sh.12)",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev-server.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "build:offline": "node scripts/build-offline.mjs",
+    "check": "npm test && npm run build:offline"
+  },
+  "keywords": [
+    "tehran-metro",
+    "dkz11a",
+    "dc-power-supply",
+    "circuit-simulator",
+    "railway",
+    "svg"
+  ],
+  "author": "Hamed Zafari",
+  "license": "MIT"
+}
