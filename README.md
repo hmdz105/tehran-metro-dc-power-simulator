@@ -2,8 +2,8 @@
 
 Interactive, 100% offline-capable electrical schematic simulator for the **Tehran Metro AC Train (DKZ11A-00-00-000DY, Sheet 12)** 110VDC / 24VDC power supply circuit.
 
-- **Live Online Demo (GitHub Pages):** https://hmdz105.github.io/tehran-metro-dc-power-simulator/
 - **Simulation & Code:** Hamed Zafari — Tehran Urban & Suburban Railway Co. (TUSRC)
+- **Usage:** Runs locally via `npm run dev`, or builds into a single standalone offline HTML file (`npm run build:offline`) that opens directly in any desktop/mobile browser with no internet or server required.
 
 ## Features
 
@@ -50,21 +50,27 @@ Interactive, 100% offline-capable electrical schematic simulator for the **Tehra
     └── simulation.test.mjs         # Node built-in unit tests for the electrical solver
 ```
 
-## Local Development & Verification
+## Local Development & Standalone Offline Build
 
 Requires **Node.js 20+** (no `npm install` needed — zero external packages).
 
 ```bash
-# Run local dev server (http://127.0.0.1:4173/)
+# 1. Clone the repository
+git clone https://github.com/hmdz105/tehran-metro-dc-power-simulator.git
+cd tehran-metro-dc-power-simulator
+
+# 2. Run the modular version locally (opens at http://127.0.0.1:4173/)
 npm run dev
 
-# Run electrical solver unit tests
+# 3. Build a single self-contained offline HTML file
+npm run build:offline
+# Output: dist/tehran-metro-dc-simulator-offline.html
+# Double-click this file to open it directly in any desktop or mobile browser (no server or internet needed).
+
+# 4. Run electrical solver unit tests
 npm test
 
-# Build a single self-contained offline HTML file (dist/tehran-metro-dc-simulator-offline.html)
-npm run build:offline
-
-# Run tests + build offline bundle
+# 5. Run tests + build offline bundle
 npm run check
 ```
 
