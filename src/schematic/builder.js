@@ -613,7 +613,8 @@ function buildDrivingCab(compLayer, sbtOutX, callbacks) {
   addArcBridge(xPvl, BUS_Y[122], '#10b981');
   addArcBridge(xPvl, BUS_Y[123], '#10b981');
 
-  addMCB('QF5', xPvl, 308, 'QF5', '110b', 'VOLTMETER', '', 'vertical', 'bottom', onToggleBreaker);
+  addMCB('QF5', xPvl, 308, 'QF5', '110b', '', '', 'vertical', 'bottom', onToggleBreaker);
+  el('text', { x: xPvl, y: 376, 'text-anchor': 'middle', fill: '#cbd5e1', 'font-family': '-apple-system, sans-serif', 'font-size': 8.8, 'font-weight': '600' }, compLayer).textContent = 'VOLTMETER';
 
   addWire([[xPvl, 326], [xPvl, 388]], {
     evalFn: () => state.nodes.w110b, colorFn: () => '#10b981'
@@ -640,7 +641,8 @@ function buildDrivingCab(compLayer, sbtOutX, callbacks) {
   addArcBridge(xDccp, BUS_Y[122], '#10b981');
   addArcBridge(xDccp, BUS_Y[123], '#10b981');
 
-  addMCB('QF17', xDccp, 308, 'QF17', '209', 'DCCP1 IN', '', 'vertical', 'bottom', onToggleBreaker);
+  addMCB('QF17', xDccp, 308, 'QF17', '209', '', '', 'vertical', 'bottom', onToggleBreaker);
+  el('text', { x: xDccp, y: 376, 'text-anchor': 'middle', fill: '#cbd5e1', 'font-family': '-apple-system, sans-serif', 'font-size': 8.8, 'font-weight': '600' }, compLayer).textContent = 'DCCP1 IN';
   addWire([[xDccp, 326], [xDccp, 385]], {
     evalFn: () => state.nodes.w209, colorFn: () => '#10b981'
   });
