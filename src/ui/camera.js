@@ -38,7 +38,7 @@ export function setCamera(preset) {
 export function zoomBy(factor) {
   const cx = 2570;
   const cy = 680;
-  const newScale = Math.max(0.65, Math.min(4.5, cam.scale * factor));
+  const newScale = Math.max(0.65, Math.min(10.0, cam.scale * factor));
   cam.x = cx - (cx - cam.x) * (newScale / cam.scale);
   cam.y = cy - (cy - cam.y) * (newScale / cam.scale);
   cam.scale = newScale;
@@ -90,7 +90,7 @@ export function setupPanZoom() {
     const rect = svg.getBoundingClientRect();
     const svgX = ((e.clientX - rect.left) / rect.width) * 5140;
     const svgY = ((e.clientY - rect.top) / rect.height) * 1360;
-    const newScale = Math.max(0.65, Math.min(4.5, cam.scale * factor));
+    const newScale = Math.max(0.65, Math.min(10.0, cam.scale * factor));
     cam.x = svgX - (svgX - cam.x) * (newScale / cam.scale);
     cam.y = svgY - (svgY - cam.y) * (newScale / cam.scale);
     cam.scale = newScale;
@@ -142,7 +142,7 @@ export function setupPanZoom() {
       const dist = Math.hypot(dx, dy);
       const midX = ((e.touches[0].clientX + e.touches[1].clientX) / 2 - rect.left) / rect.width * 5140;
       const midY = ((e.touches[0].clientY + e.touches[1].clientY) / 2 - rect.top) / rect.height * 1360;
-      const newScale = Math.max(0.65, Math.min(4.5, pinchStartScale * (dist / pinchStartDist)));
+      const newScale = Math.max(0.65, Math.min(10.0, pinchStartScale * (dist / pinchStartDist)));
       cam.x = midX - (midX - cam.x) * (newScale / cam.scale);
       cam.y = midY - (midY - cam.y) * (newScale / cam.scale);
       cam.scale = newScale;
