@@ -32,7 +32,7 @@ export function createInitialState() {
     stepElapsed: 0,          // seconds elapsed inside current step
     stepTimerElapsed: 0,     // 0..30s off-delay countdown progress inside Step 9
     stepPostTimerElapsed: 0, // real seconds elapsed after 30s expiration in Step 9 (for 1s KM1/KM2 delay)
-    autoCamera: true,
+    autoCamera: false,
     cleanView: false,
     drawerOpen: true,
 

@@ -4,7 +4,7 @@
 import { evaluateCircuit } from './simulation/solver.js';
 import { buildSchematic } from './schematic/builder.js';
 import { renderVisuals } from './renderer/visualRenderer.js';
-import { setupPanZoom, syncAutoFocusUI } from './ui/camera.js';
+import { setCamera, setupPanZoom, syncAutoFocusUI } from './ui/camera.js';
 import {
   populateStepSelector,
   buildMcbControlGrid,
@@ -40,6 +40,7 @@ function initApp() {
   setupPanZoom();
   bindUIEvents();
   syncAutoFocusUI();
+  setCamera('full');
   goToStep(0);
   lastTime = performance.now();
   requestAnimationFrame(animationLoop);
