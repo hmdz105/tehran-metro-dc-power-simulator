@@ -25,6 +25,17 @@ function getDynamicTextNodes() {
   return dyn;
 }
 
+export function loadEmbeddedLabels() {
+  try {
+    const tag = document.getElementById('embedded-custom-labels');
+    if (!tag || !tag.textContent) return {};
+    const parsed = JSON.parse(tag.textContent);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
 export function loadSavedLabels() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -76,6 +87,65 @@ export function saveAllLabels() {
   const overrides = collectCurrentOverrides();
   const ok = persistLabels(overrides);
   showStatusFlash(ok ? '✓ Saved' : '⚠ Error');
+}
+
+export function downloadEditedHtml() {
+  const overrides = collectCurrentOverrides();
+  persistLabels(overrides);
+
+  const docClone = document.documentElement.cloneNode(true);
+  const bodyClone = docClone.querySelector('body');
+  if (bodyClone) bodyClone.classList.remove('label-edit-mode');
+
+  // Reset transient edit UI state in cloned DOM
+  const pop = docClone.querySelector('#label-editor-popover');
+  if (pop) pop.classList.add('hidden');
+  const editBtn = docClone.querySelector('#cam-edit-labels-btn');
+  if (editBtn) {
+    editBtn.classList.remove('active');
+    editBtn.textContent = '✏️ Edit Labels';
+  }
+  ['#cam-save-labels-btn', '#cam-download-html-btn', '#cam-reset-labels-btn'].forEach(sel => {
+    const el = docClone.querySelector(sel);
+    if (el) el.classList.add('hidden');
+  });
+
+  // Clear dynamically built SVG layers so buildSchematic() recreates them cleanly on open
+  ['#layer-wires-base', '#layer-wires-flow', '#layer-connectors', '#layer-components'].forEach(sel => {
+    const layer = docClone.querySelector(sel);
+    if (layer) layer.innerHTML = '';
+  });
+
+  // Restore static SVG text nodes to factory defaults so Reset still works in the downloaded copy
+  docClone.querySelectorAll('#world-group text[data-default-text]').forEach(t => {
+    t.textContent = t.getAttribute('data-default-text') || '';
+    t.removeAttribute('data-label-key');
+    t.removeAttribute('data-default-text');
+    t.classList.remove('editable-label', 'label-customized', 'label-editing-active');
+  });
+
+  // Embed current custom label overrides as portable JSON inside the HTML
+  let jsonTag = docClone.querySelector('#embedded-custom-labels');
+  if (!jsonTag) {
+    jsonTag = document.createElement('script');
+    jsonTag.id = 'embedded-custom-labels';
+    jsonTag.type = 'application/json';
+    const head = docClone.querySelector('head');
+    if (head) head.appendChild(jsonTag);
+  }
+  jsonTag.textContent = JSON.stringify(overrides).replace(/<\//g, '<\\/');
+
+  const htmlText = `<!DOCTYPE html>\n${docClone.outerHTML}`;
+  const blob = new Blob([htmlText], { type: 'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'tehran-metro-dc-simulator-edited.html';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showStatusFlash('⬇ Downloaded');
 }
 
 export function resetAllLabels() {
@@ -155,6 +225,7 @@ export function toggleLabelEditMode(forceVal) {
 
   const btn = document.getElementById('cam-edit-labels-btn');
   const saveBtn = document.getElementById('cam-save-labels-btn');
+  const dlBtn = document.getElementById('cam-download-html-btn');
   const resetBtn = document.getElementById('cam-reset-labels-btn');
 
   if (btn) {
@@ -162,6 +233,7 @@ export function toggleLabelEditMode(forceVal) {
     btn.textContent = editMode ? '✏️ Editing Labels' : '✏️ Edit Labels';
   }
   if (saveBtn) saveBtn.classList.toggle('hidden', !editMode);
+  if (dlBtn) dlBtn.classList.toggle('hidden', !editMode);
   if (resetBtn) resetBtn.classList.toggle('hidden', !editMode);
 
   if (!editMode) closePopover();
@@ -173,7 +245,7 @@ export function initLabelEditor() {
 
   labelRegistry.clear();
   const dynamicNodes = getDynamicTextNodes();
-  const saved = loadSavedLabels();
+  const saved = { ...loadEmbeddedLabels(), ...loadSavedLabels() };
 
   const textNodes = world.querySelectorAll('text');
   let idx = 0;
@@ -222,6 +294,9 @@ export function initLabelEditor() {
     saveBtn.dataset.baseLabel = '💾 Save';
     saveBtn.addEventListener('click', () => saveAllLabels());
   }
+
+  const dlBtn = document.getElementById('cam-download-html-btn');
+  if (dlBtn) dlBtn.addEventListener('click', () => downloadEditedHtml());
 
   const resetBtn = document.getElementById('cam-reset-labels-btn');
   if (resetBtn) resetBtn.addEventListener('click', () => resetAllLabels());
