@@ -586,12 +586,12 @@ function buildDrivingCab(compLayer, sbtOutX, callbacks) {
   addArcBridge(xFbt, BUS_Y[123], '#10b981');
 
   const fbtG = el('g', { class: 'interactive-btn', transform: `translate(${xFbt}, 305)` }, compLayer);
-  el('rect', { x: -34, y: -28, width: 68, height: 56, rx: 8, fill: 'rgba(239, 68, 68, 0.14)', stroke: '#ef4444', 'stroke-width': 1.5, opacity: 0.7, class: 'btn-halo' }, fbtG);
+  el('rect', { x: -34, y: -28, width: 68, height: 56, rx: 8, fill: 'rgba(16, 185, 129, 0.14)', stroke: '#10b981', 'stroke-width': 1.5, opacity: 0.7, class: 'btn-halo' }, fbtG);
   el('circle', { cx: 0, cy: -18, r: 3, fill: '#10b981' }, fbtG);
   el('circle', { cx: 0, cy: 18, r: 3, fill: '#ef4444' }, fbtG);
-  const fbtBar = el('line', { x1: 11, y1: -18, x2: 11, y2: 18, stroke: '#ef4444', 'stroke-width': 3 }, fbtG);
-  const fbtCap = el('rect', { x: 11, y: -8, width: 10, height: 16, rx: 2, fill: '#ef4444' }, fbtG);
-  el('text', { x: -8, y: 4, 'text-anchor': 'end', fill: '#f87171', 'font-family': 'ui-monospace, monospace', 'font-size': 12, 'font-weight': '700' }, fbtG).textContent = 'FBT';
+  const fbtBar = el('line', { x1: 11, y1: -18, x2: 11, y2: 18, stroke: '#10b981', 'stroke-width': 3 }, fbtG);
+  const fbtCap = el('rect', { x: 11, y: -8, width: 10, height: 16, rx: 2, fill: '#10b981' }, fbtG);
+  el('text', { x: -8, y: 4, 'text-anchor': 'end', fill: '#34d399', 'font-family': 'ui-monospace, monospace', 'font-size': 12, 'font-weight': '700' }, fbtG).textContent = 'FBT';
   el('text', { x: 0, y: 38, 'text-anchor': 'middle', fill: '#94a3b8', 'font-size': 9, 'font-weight': '600' }, fbtG).textContent = 'STOP (TAP)';
   fbtG.addEventListener('mousedown', (e) => { e.stopPropagation(); onPressFBT(); });
   fbtG.addEventListener('mouseup', () => onReleaseFBT());
