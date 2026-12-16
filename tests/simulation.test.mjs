@@ -59,21 +59,25 @@ test('Step 9 off-delay sequence: VCU stops ACMs at 5s, KM1/KM2 open after 30s + 
   assert.equal(state.acm1Running, true);
   assert.equal(state.pvl1Voltage, 114.5);
 
-  // At t=6s (after 5s VCU stop): ACMs stopped, Bus 110 drops to 110.0V battery
+  // At t=6s (after 5s VCU stop): ACMs stopped, Bus 110 drops to 110.0V battery, lines 124/125 stay live
   state.stepTimerElapsed = 6.0;
   steps[8].apply();
   assert.equal(state.vcuAcmShutdown, true);
   assert.equal(state.acm1Running, false);
   assert.equal(state.acm2Running, false);
+  assert.equal(state.nodes.w124, true);
+  assert.equal(state.nodes.w125, true);
   assert.equal(state.pvl1Voltage, 110.0);
 
-  // At t=30s + 1.0s post-timer delay: KM1/KM2 open, Main Bus 110 & PVL1 drop to 0V
+  // At t=30s + 1.0s post-timer delay: KM1/KM2 open, Main Bus 110, 124/125 & PVL1 drop to 0V
   state.stepTimerElapsed = 30.0;
   state.stepPostTimerElapsed = STEP_RELAY_DELAY;
   steps[8].apply();
   assert.equal(state.contactStates.KC3, false);
   assert.equal(state.contactStates.KM1, false);
   assert.equal(state.nodes.w110, false);
+  assert.equal(state.nodes.w124, false);
+  assert.equal(state.nodes.w125, false);
   assert.equal(state.pvl1Voltage, 0);
 });
 
@@ -105,10 +109,12 @@ test('Live mode full startup (SBT) and shutdown (FBT) with 5s VCU and 30s KC3/KC
   assert.equal(state.contactStates.KC1, false);
   assert.equal(state.dx89ShutdownRequested, true);
 
-  // Advance 5.5s -> VCU shuts down ACMs while Bus 110 stays at 110.0V
+  // Advance 5.5s -> VCU shuts down ACMs while Bus 110 (110.0V) and lines 124/125 stay energized
   runLiveSeconds(5.5);
   assert.equal(state.vcuAcmShutdown, true);
   assert.equal(state.acm1Running, false);
+  assert.equal(state.nodes.w124, true);
+  assert.equal(state.nodes.w125, true);
   assert.equal(state.pvl1Voltage, 110.0);
 
   // Advance remaining 26s (total > 30s + 1s KM1/KM2 drop) -> Train fully shut down
@@ -116,6 +122,8 @@ test('Live mode full startup (SBT) and shutdown (FBT) with 5s VCU and 30s KC3/KC
   assert.equal(state.kc3Timer, 0);
   assert.equal(state.contactStates.KM1, false);
   assert.equal(state.nodes.w110, false);
+  assert.equal(state.nodes.w124, false);
+  assert.equal(state.nodes.w125, false);
   assert.equal(state.pvl1Voltage, 0);
 });
 

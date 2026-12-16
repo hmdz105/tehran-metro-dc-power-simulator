@@ -506,10 +506,10 @@ function buildCoreSystem(cfg, compLayer, onToggleBreaker) {
   cfg.acmBoxEl = acmBox;
   cfg.acmStatusEl = acmStatusTxt;
 
-  // ACM Negative (B-) flows DOWNWARD to Ground 100 (stops once VCU shuts down ACMs at 5s)
+  // ACM Negative (B-) flows DOWNWARD to Ground 100 while ACM is running or 124/125 is energized
   const xAcmGnd = xColPower - 60;
   addWire([[xColPower - acmHalfW, yAcmBot - 15], [xAcmGnd, yAcmBot - 15], [xAcmGnd, yAcmBot + 25]], {
-    ground: true, evalFn: () => !state.vcuAcmShutdown && (state[acmRunKey] || state.nodes[w124Key])
+    ground: true, evalFn: () => state[acmRunKey] || state.nodes[w124Key]
   });
   addGround100(xAcmGnd, yAcmBot + 25, '100');
 
@@ -536,12 +536,12 @@ function buildCoreSystem(cfg, compLayer, onToggleBreaker) {
 
   // ACM Control Power Input: Bus 110 tap -> QF24/QF25 -> Wire 124/125 -> ACM right side
   addWire([[xColPower, yAcmCtrlTap], [xColAcmCtrl, yAcmCtrlTap], [xColAcmCtrl, 482]], {
-    evalFn: () => state.nodes.w110 && !state.vcuAcmShutdown, colorFn: () => '#10b981'
+    evalFn: () => state.nodes.w110, colorFn: () => '#10b981'
   });
   addMCB(qfAcm, xColAcmCtrl, 500, qfAcm, '', `${acmLabel} PWR`, 'DWG.43', 'vertical', 'right', onToggleBreaker);
 
   addWire([[xColAcmCtrl, 518], [xColAcmCtrl, yAcmMid], [xColPower + acmHalfW, yAcmMid]], {
-    evalFn: () => state.nodes[w124Key] && !state.vcuAcmShutdown, colorFn: () => '#06b6d4'
+    evalFn: () => state.nodes[w124Key], colorFn: () => '#06b6d4'
   });
   el('text', { x: xColAcmCtrl + 8, y: 585, fill: '#06b6d4', 'font-family': 'ui-monospace, monospace', 'font-size': 10.5 }, compLayer).textContent = w124Num;
 }

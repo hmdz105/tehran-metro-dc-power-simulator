@@ -126,9 +126,9 @@ export function evaluateCircuit(dt) {
   const batFeed2 = w112 && ct.KM2;
   const bus110FromBat = (batFeed1 && !state.acm1Fault) || batFeed2;
 
-  // Once VCU turns off ACMs at 5s, their power consumption drops to zero (stop 124/125 & ACM ground current)
-  const w124 = bus110FromBat && b.QF24 && !state.vcuAcmShutdown;
-  const w125 = bus110FromBat && b.QF25 && !state.vcuAcmShutdown;
+  // Lines 124/125 remain energized as long as Bus 110 (via 103/113) is live, even after VCU stops ACMs at 5s
+  const w124 = bus110FromBat && b.QF24;
+  const w125 = bus110FromBat && b.QF25;
 
   // ACMs shut down via VCU command at 5s before KM1/KM2 cut battery power at 30s
   state.acm1Running = w124 && state.has750V && !state.acm1Fault && !state.vcuAcmShutdown;
