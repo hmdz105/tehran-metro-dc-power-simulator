@@ -657,35 +657,38 @@ function buildDrivingCab(compLayer, sbtOutX, callbacks) {
   dccpStatus.textContent = '24VDC: OFF';
   schematicVisuals.dccpSvgVisual = { box: dccpBox, status: dccpStatus };
 
-  // 24B (0V) Ground Return straight DOWN from DCCP1 to its own Ground symbol (never shorted to 24A!)
+  // 110V Side Common Ground (100) coming out of DCCP1 bottom
   addWire([[xDccp, 449], [xDccp, 512]], {
-    ground: true, evalFn: () => state.nodes.w24v
+    ground: true, evalFn: () => state.nodes.w209
   });
-  el('text', { x: xDccp + 8, y: 484, fill: '#94a3b8', 'font-family': 'ui-monospace, monospace', 'font-size': 9.5, 'font-weight': '700' }, compLayer).textContent = '24B (0V)';
-  addGround100(xDccp, 512, '24B GND');
+  el('text', { x: xDccp + 8, y: 484, fill: '#94a3b8', 'font-family': 'ui-monospace, monospace', 'font-size': 9.5, 'font-weight': '700' }, compLayer).textContent = '100';
+  addGround100(xDccp, 512, '100');
 
-  // 24A (+24V) Output Bus cleanly routed below the 110VDC bank to the 5 authentic loads (QF241..QF245)
-  const x24Drop = 3835;
-  const y24Bus  = 700;
-  const y24Mcb  = 760;
-  const y24Box  = 835;
-  const y24Ret  = 955;
+  // 24A (+24V) Output Bus & 24B (GND) Incoming Load Return on Right (24V) Side of DCCP1
+  const x24RetCol = 3806;
+  const x24Drop   = 3850;
+  const y24Bus    = 700;
+  const y24Mcb    = 760;
+  const y24Box    = 835;
+  const y24Ret    = 955;
 
-  addWire([[xDccp + 42, 412], [x24Drop, 412], [x24Drop, y24Bus], [4325, y24Bus]], {
+  addWire([[xDccp + 42, 406], [x24Drop, 406], [x24Drop, y24Bus], [4325, y24Bus]], {
     evalFn: () => state.nodes.w24v, colorFn: () => '#a855f7'
   });
-  el('text', { x: xDccp + 48, y: 404, fill: '#c084fc', 'font-family': 'ui-monospace, monospace', 'font-size': 10, 'font-weight': '700' }, compLayer).textContent = '24A (+24V)';
+  el('text', { x: xDccp + 46, y: 398, fill: '#c084fc', 'font-family': 'ui-monospace, monospace', 'font-size': 9.5, 'font-weight': '700' }, compLayer).textContent = '24A (+24V)';
 
   schematicVisuals.cab24LoadBoxes = [];
 
-  // Shared 24B return rail beneath the 4 active 24V loads to 24B GND
-  addWire([[3865, y24Ret], [4325, y24Ret]], {
+  // Shared 24B (GND) return rail from 24V loads returning into DCCP1 right side + 24B GND reference
+  const any24LoadActive = () => state.nodes.w24v && (state.breakers.QF241 || state.breakers.QF242 || state.breakers.QF244 || state.breakers.QF245);
+  addWire([[4325, y24Ret], [x24RetCol, y24Ret], [x24RetCol, 434], [xDccp + 42, 434]], {
     ground: true,
-    evalFn: () => state.nodes.w24v && (state.breakers.QF241 || state.breakers.QF242 || state.breakers.QF244 || state.breakers.QF245)
+    evalFn: any24LoadActive
   });
+  el('text', { x: xDccp + 46, y: 446, fill: '#94a3b8', 'font-family': 'ui-monospace, monospace', 'font-size': 8.5, 'font-weight': '700' }, compLayer).textContent = '24B (GND)';
   addWire([[4095, y24Ret], [4095, y24Ret + 32]], {
     ground: true, junctionStart: true,
-    evalFn: () => state.nodes.w24v && (state.breakers.QF241 || state.breakers.QF242 || state.breakers.QF244 || state.breakers.QF245)
+    evalFn: any24LoadActive
   });
   addGround100(4095, y24Ret + 32, '24B GND');
 
