@@ -679,18 +679,13 @@ function buildDrivingCab(compLayer, sbtOutX, callbacks) {
 
   schematicVisuals.cab24LoadBoxes = [];
 
-  // Shared 24B (GND) return rail from 24V loads returning into DCCP1 right side + 24B GND reference
+  // Shared 24B (GND) return rail from 24V loads returning directly into DCCP1 right side
   const any24LoadActive = () => state.nodes.w24v && (state.breakers.QF241 || state.breakers.QF242 || state.breakers.QF244 || state.breakers.QF245);
   addWire([[4325, y24Ret], [x24RetCol, y24Ret], [x24RetCol, 434], [xDccp + 42, 434]], {
     ground: true,
     evalFn: any24LoadActive
   });
   el('text', { x: xDccp + 46, y: 446, fill: '#94a3b8', 'font-family': 'ui-monospace, monospace', 'font-size': 8.5, 'font-weight': '700' }, compLayer).textContent = '24B (GND)';
-  addWire([[4095, y24Ret], [4095, y24Ret + 32]], {
-    ground: true, junctionStart: true,
-    evalFn: any24LoadActive
-  });
-  addGround100(4095, y24Ret + 32, '24B GND');
 
   CAB_24V_BRANCHES.forEach(item => {
     // Tap down from 24A (+24V) bus to MCB
