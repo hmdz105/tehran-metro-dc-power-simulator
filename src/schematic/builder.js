@@ -502,7 +502,7 @@ function buildCoreSystem(cfg, compLayer, onToggleBreaker) {
   const acmStatusTxt = el('text', { x: xColPower, y: yAcmTop + 36, 'text-anchor': 'middle', fill: '#64748b', 'font-family': 'ui-monospace, monospace', 'font-size': 8.6, 'font-weight': '700' }, compLayer);
   acmStatusTxt.textContent = 'DCU/A · LVR: OFF';
   el('text', { x: xColPower, y: yAcmTop + 52, 'text-anchor': 'middle', fill: '#94a3b8', 'font-size': 8.4 }, compLayer).textContent = '750VDC → 110VDC';
-  el('text', { x: xColPower, y: yAcmTop + 66, 'text-anchor': 'middle', fill: '#64748b', 'font-size': 7.8 }, compLayer).textContent = 'CHARGER (103a↔103)';
+  el('text', { x: xColPower, y: yAcmTop + 66, 'text-anchor': 'middle', fill: '#64748b', 'font-size': 7.8 }, compLayer).textContent = `CHARGER (${w103aNum}↔${w103Num})`;
   cfg.acmBoxEl = acmBox;
   cfg.acmStatusEl = acmStatusTxt;
 
