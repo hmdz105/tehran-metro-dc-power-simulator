@@ -27,12 +27,12 @@ export const steps = [
     }
   },
   {
-    shortLabel: "02 · Press SBT → Coils KC1/KC2 Energize → (~1s) KC1/KC2 Close (Latch & PB01)",
-    pathLabel: "Bus 121 → SBT → Bus 122 (Left & Right) → Coils KC1/KC2 (Red) → [1.0s] KC1/2 NO Close → 106/116 → 106a/116a + PB01",
-    titleEn: "Step 2: SBT Energizes KC1 & KC2 Coils → (~1s) KC1 & KC2 Contactors Close",
-    descEn: "Pressing SBT sends Bus 121 power into Train Bus 122 (flowing left and right from SBT), energizing relay coils KC1 & KC2 (glowing red). About 1 second later in this same step, KC1 & KC2 contactors close (glowing red), latching KC1/KC2 via 121 → 106/116 → KC5/6 NC → 106a/116a → VDB11/12 and closing PB01 to DX89!",
-    titleFa: "گام ۲: فشردن SBT، برقدار شدن بوبین KC1/KC2 و (~۱ ثانیه بعد) بسته شدن تیغه‌های KC1/KC2",
-    descFa: "با فشردن SBT، جریان در خط 122 به سمت چپ و راست جاری شده و بوبین رله‌های KC1 و KC2 عمل می‌کنند (درخشش قرمز). حدود ۱ ثانیه بعد در همین مرحله، تیغه‌های KC1 و KC2 بسته شده (درخشش قرمز) و مدار خودنگهدار (106/116 ← KC5/6 NC ← 106a/116a ← VDB11/12) و خط PB01 به DX89 برقرار می‌شود.",
+    shortLabel: "02 · Press SBT → Coils KC1/KC2 Energize → KC1/KC2 Close (Latch & PB01)",
+    pathLabel: "Bus 121 → SBT → Bus 122 (Left & Right) → Coils KC1/KC2 (Red) → KC1/2 NO Close → 106/116 → 106a/116a + PB01",
+    titleEn: "Step 2: SBT Energizes KC1 & KC2 Coils → KC1 & KC2 Contactors Close",
+    descEn: "Pressing SBT sends Bus 121 power into Train Bus 122 (flowing left and right from SBT), energizing relay coils KC1 & KC2 (glowing red) and closing KC1 & KC2 contactors (glowing red), latching KC1/KC2 via 121 → 106/116 → KC5/6 NC → 106a/116a → VDB11/12 and closing PB01 to DX89!",
+    titleFa: "گام ۲: فشردن SBT، برقدار شدن بوبین KC1/KC2 و بسته شدن تیغه‌های KC1/KC2",
+    descFa: "با فشردن SBT، جریان در خط 122 به سمت چپ و راست جاری شده و بوبین رله‌های KC1 و KC2 عمل می‌کنند (درخشش قرمز) و تیغه‌های KC1 و KC2 بسته می‌شوند (درخشش قرمز)؛ در نتیجه مدار خودنگهدار (106/116 ← KC5/6 NC ← 106a/116a ← VDB11/12) و خط PB01 به DX89 برقرار می‌شود.",
     camera: "core",
     apply: (t = STEP_RELAY_DELAY) => {
       steps[0].apply(STEP_RELAY_DELAY);
@@ -51,12 +51,12 @@ export const steps = [
     }
   },
   {
-    shortLabel: "03 · Coils KC3/KC4 Energize → (~1s) KC3/KC4 Contactors Close (107/117)",
-    pathLabel: "Wires 106a & 116a → Timer Coils KC3 & KC4 (Red) → [1.0s] KC3 & KC4 NO Close → Wires 107 & 117",
-    titleEn: "Step 3: Off-Delay Timer Coils KC3 & KC4 Energize → (~1s) Contactors Close",
-    descEn: "Wires 106a & 116a energize the 30-second off-delay timer coils KC3 & KC4 (glowing red). About 1 second later in this same step, KC3 & KC4 NO contacts close (glowing red), routing Bus 121 voltage into Wires 107 & 117.",
-    titleFa: "گام ۳: برقدار شدن بوبین تایمرهای KC3/KC4 و (~۱ ثانیه بعد) بسته شدن تیغه‌های KC3/KC4",
-    descFa: "خطوط 106a و 116a بوبین تایمرهای تأخیر در قطع ۳۰ ثانیه‌ای KC3 و KC4 را برقدار می‌کنند (درخشش قرمز). حدود ۱ ثانیه بعد در همین مرحله، تیغه‌های KC3 و KC4 بسته شده (درخشش قرمز) و خطوط 107 و 117 را برقدار می‌کنند.",
+    shortLabel: "03 · Coils KC3/KC4 Energize → KC3/KC4 Contactors Close (107/117)",
+    pathLabel: "Wires 106a & 116a → Timer Coils KC3 & KC4 (Red) → KC3 & KC4 NO Close → Wires 107 & 117",
+    titleEn: "Step 3: Off-Delay Timer Coils KC3 & KC4 Energize → Contactors Close",
+    descEn: "Wires 106a & 116a energize the 30-second off-delay timer coils KC3 & KC4 (glowing red), closing KC3 & KC4 NO contacts (glowing red) and routing Bus 121 voltage into Wires 107 & 117.",
+    titleFa: "گام ۳: برقدار شدن بوبین تایمرهای KC3/KC4 و بسته شدن تیغه‌های KC3/KC4",
+    descFa: "خطوط 106a و 116a بوبین تایمرهای تأخیر در قطع ۳۰ ثانیه‌ای KC3 و KC4 را برقدار می‌کنند (درخشش قرمز) و تیغه‌های KC3 و KC4 بسته شده (درخشش قرمز) و خطوط 107 و 117 را برقدار می‌کنند.",
     camera: "startup",
     apply: (t = STEP_RELAY_DELAY) => {
       steps[1].apply(STEP_RELAY_DELAY);
@@ -72,12 +72,12 @@ export const steps = [
     }
   },
   {
-    shortLabel: "04 · Coils KM1/KM2 Energize → (~1s) KM1/KM2 Close → Bus 110 (110V)",
-    pathLabel: "107/117 → Coils KM1 & KM2 (Red) → [1.0s] KM1/2 Close → 103a/113a → ACM → 103/113 → Bus 110 (110V) → QF24/25 → 124/125",
-    titleEn: "Step 4: Main Contactor Coils KM1 & KM2 Energize → (~1s) Contactors Close & Power Bus 110",
-    descEn: "Wires 107 & 117 energize main contactor coils KM1 & KM2 (glowing red). About 1 second later in this same step, KM1 & KM2 main contacts close (glowing red), sending battery voltage via 103a/113a → ACM1/2 (B+ internal link) → 103/113 → VDB1/2 to energize Main Bus 110 (PVL1 = 110.0V, DCCP1 = 24VDC) as well as control lines 124 & 125 through QF24 & QF25 while ACM1 and ACM2 are still off.",
-    titleFa: "گام ۴: برقدار شدن بوبین KM1/KM2 و (~۱ ثانیه بعد) بسته شدن کنتاکتورها و برقدار شدن خط 110",
-    descFa: "خطوط 107 و 117 بوبین کنتاکتورهای اصلی KM1 و KM2 را برقدار می‌کنند (درخشش قرمز). حدود ۱ ثانیه بعد در همین مرحله، تیغه‌های KM1 و KM2 بسته شده (درخشش قرمز) و ولتاژ باتری از مسیر 103a/113a ← لینک داخلی ACM ← 103/113 ← VDB1/2 به خط اصلی 110 (110V روی PVL1 و 24VDC در DCCP1) و همچنین خطوط کنترل 124 و 125 از طریق QF24 و QF25 می‌رسد در حالی که ACM1 و ACM2 هنوز خاموش هستند.",
+    shortLabel: "04 · Coils KM1/KM2 Energize → KM1/KM2 Close → Bus 110 (110V)",
+    pathLabel: "107/117 → Coils KM1 & KM2 (Red) → KM1/2 Close → 103a/113a → ACM → 103/113 → Bus 110 (110V) → QF24/25 → 124/125",
+    titleEn: "Step 4: Main Contactor Coils KM1 & KM2 Energize → Contactors Close & Power Bus 110",
+    descEn: "Wires 107 & 117 energize main contactor coils KM1 & KM2 (glowing red), closing KM1 & KM2 main contacts (glowing red) and sending battery voltage via 103a/113a → ACM1/2 (B+ internal link) → 103/113 → VDB1/2 to energize Main Bus 110 (PVL1 = 110.0V, DCCP1 = 24VDC) as well as control lines 124 & 125 through QF24 & QF25 while ACM1 and ACM2 are still off.",
+    titleFa: "گام ۴: برقدار شدن بوبین KM1/KM2، بسته شدن کنتاکتورها و برقدار شدن خط 110",
+    descFa: "خطوط 107 و 117 بوبین کنتاکتورهای اصلی KM1 و KM2 را برقدار می‌کنند (درخشش قرمز) و تیغه‌های KM1 و KM2 بسته شده (درخشش قرمز) و ولتاژ باتری از مسیر 103a/113a ← لینک داخلی ACM ← 103/113 ← VDB1/2 به خط اصلی 110 (110V روی PVL1 و 24VDC در DCCP1) و همچنین خطوط کنترل 124 و 125 از طریق QF24 و QF25 می‌رسد در حالی که ACM1 و ACM2 هنوز خاموش هستند.",
     camera: "core",
     apply: (t = STEP_RELAY_DELAY) => {
       const b = state.breakers;
@@ -139,12 +139,12 @@ export const steps = [
     }
   },
   {
-    shortLabel: "07 · Press FBT → Coils KC5/KC6 Energize → (~1s) KC5/KC6 NC Contacts Open",
-    pathLabel: "Bus 110 → FBT → Bus 123 → Coils KC5 & KC6 (Red) → [1.0s] KC5 & KC6 NC Open → 106a & 116a Cut",
-    titleEn: "Step 7: Pressing FBT Energizes KC5 & KC6 Coils → (~1s) NC Contacts Open",
-    descEn: "To shut down the train, pressing FBT connects Bus 110 to Train Bus 123, energizing shutdown coils KC5 & KC6 (glowing red). About 1 second later in this same step, KC5 & KC6 NC contacts swing wide open (glowing red), cutting Wires 106a & 116a!",
-    titleFa: "گام ۷: فشردن FBT، برقدار شدن بوبین KC5/KC6 و (~۱ ثانیه بعد) باز شدن تیغه NC آنها",
-    descFa: "برای خاموش کردن قطار، با فشردن FBT خط 123 برقدار شده و بوبین رله‌های KC5 و KC6 عمل می‌کنند (درخشش قرمز). حدود ۱ ثانیه بعد در همین مرحله، تیغه‌های NC رله‌های KC5 و KC6 باز شده (درخشش قرمز) و خطوط 106a و 116a را قطع می‌کنند.",
+    shortLabel: "07 · Press FBT → Coils KC5/KC6 Energize → KC5/KC6 NC Contacts Open",
+    pathLabel: "Bus 110 → FBT → Bus 123 → Coils KC5 & KC6 (Red) → KC5 & KC6 NC Open → 106a & 116a Cut",
+    titleEn: "Step 7: Pressing FBT Energizes KC5 & KC6 Coils → NC Contacts Open",
+    descEn: "To shut down the train, pressing FBT connects Bus 110 to Train Bus 123, energizing shutdown coils KC5 & KC6 (glowing red) and opening KC5 & KC6 NC contacts (glowing red), cutting Wires 106a & 116a!",
+    titleFa: "گام ۷: فشردن FBT، برقدار شدن بوبین KC5/KC6 و باز شدن تیغه NC آنها",
+    descFa: "برای خاموش کردن قطار، با فشردن FBT خط 123 برقدار شده و بوبین رله‌های KC5 و KC6 عمل می‌کنند (درخشش قرمز) و تیغه‌های NC رله‌های KC5 و KC6 باز شده (درخشش قرمز) و خطوط 106a و 116a را قطع می‌کنند.",
     camera: "core",
     apply: (t = STEP_RELAY_DELAY) => {
       steps[5].apply(STEP_RELAY_DELAY);
@@ -160,12 +160,12 @@ export const steps = [
     }
   },
   {
-    shortLabel: "08 · Coils KC1/KC2 Drop Out → (~1s) KC1/KC2 Open → DX89 → MVB → VCU",
-    pathLabel: "106a/116a Cut → Coils KC1 & KC2 Off (Blue) → [1.0s] KC1/2 Open → PB01 Off → DX89 → MVB → VCU",
-    titleEn: "Step 8: Coils KC1 & KC2 De-energize → (~1s) KC1/KC2 Open & DX89 Signals VCU via MVB",
-    descEn: "With self-latch lines 106a & 116a broken, coils KC1 & KC2 de-energize (glowing blue; VDB5/6 absorb back-EMF). About 1 second later in this same step, KC1 & KC2 contacts open (glowing blue), cutting PB01 so DX89 transmits the shutdown code over MVB to VCU → IDU, DCU/M, DCU/A!",
-    titleFa: "گام ۸: بی‌برق شدن بوبین KC1/KC2 و (~۱ ثانیه بعد) باز شدن تیغه‌های KC1/KC2 و ارسال فرمان به VCU",
-    descFa: "با قطع مدار خودنگهدار (106a/116a)، بوبین‌های KC1 و KC2 بی‌برق می‌شوند (درخشش آبی). حدود ۱ ثانیه بعد در همین مرحله، تیغه‌های KC1 و KC2 باز شده (درخشش آبی)، خط PB01 قطع می‌شود و DX89 کد خاموشی را روی کابل MVB برای VCU (جهت خاموشی نرم‌افزاری IDU، DCU/M و DCU/A) ارسال می‌کند.",
+    shortLabel: "08 · Coils KC1/KC2 Drop Out → KC1/KC2 Open → DX89 → MVB → VCU",
+    pathLabel: "106a/116a Cut → Coils KC1 & KC2 Off (Blue) → KC1/2 Open → PB01 Off → DX89 → MVB → VCU",
+    titleEn: "Step 8: Coils KC1 & KC2 De-energize → KC1/KC2 Open & DX89 Signals VCU via MVB",
+    descEn: "With self-latch lines 106a & 116a broken, coils KC1 & KC2 de-energize (glowing blue; VDB5/6 absorb back-EMF), opening KC1 & KC2 contacts (glowing blue) and cutting PB01 so DX89 transmits the shutdown code over MVB to VCU → IDU, DCU/M, DCU/A!",
+    titleFa: "گام ۸: بی‌برق شدن بوبین KC1/KC2، باز شدن تیغه‌های KC1/KC2 و ارسال فرمان به VCU",
+    descFa: "با قطع مدار خودنگهدار (106a/116a)، بوبین‌های KC1 و KC2 بی‌برق شده (درخشش آبی) و تیغه‌های KC1 و KC2 باز می‌شوند (درخشش آبی)؛ در نتیجه خط PB01 قطع می‌شود و DX89 کد خاموشی را روی کابل MVB برای VCU (جهت خاموشی نرم‌افزاری IDU، DCU/M و DCU/A) ارسال می‌کند.",
     camera: "shutdown",
     apply: (t = STEP_RELAY_DELAY) => {
       const b = state.breakers;
@@ -223,11 +223,11 @@ export const steps = [
   },
   {
     shortLabel: "09 · KC3/KC4 Count 0→30s · (5s) VCU Stops ACMs → (30s) KM1/KM2 Cut Power (0V)",
-    pathLabel: "106a/116a Off → KC3/4 Coils Off → Count 0→30s · [5s] VCU Stops ACM1/2 → [30s] KC3/4 Open → KM1/2 Coils Off → [+1s] KM1/2 Open (0.0V)",
+    pathLabel: "106a/116a Off → KC3/4 Coils Off → Count 0→30s · [5s] VCU Stops ACM1/2 → [30s] KC3/4 Open → KM1/2 Coils Off → KM1/2 Open (0.0V)",
     titleEn: "Step 9: KC3 & KC4 Count 0→30s · VCU Turns Off ACMs (5s) → KM1 & KM2 Cut Battery Power (30s)",
-    descEn: "With Wires 106a & 116a dead, off-delay timer coils KC3 & KC4 de-energize (glowing blue, followed ~1s later by their contactors glowing blue) and count from 0 to 30 seconds. At ~5s, VCU turns off ACM1 & ACM2 via software command (PVL1 drops from 114.5V to 110.0V battery). Once the 30s countdown finishes, KC3 & KC4 contacts open (glowing blue), cutting Wires 107 & 117 so KM1 & KM2 coils drop out (glowing blue; VDB3/4 absorb back-EMF); ~1s later, KM1 & KM2 main contactors open, cutting battery power to the ACMs and dropping Main Bus 110 & PVL1 to 0.0V!",
+    descEn: "With Wires 106a & 116a dead, off-delay timer coils KC3 & KC4 de-energize (glowing blue) and count from 0 to 30 seconds. At ~5s, VCU turns off ACM1 & ACM2 via software command (PVL1 drops from 114.5V to 110.0V battery). Once the 30s countdown finishes, KC3 & KC4 contacts open (glowing blue), cutting Wires 107 & 117 so KM1 & KM2 coils drop out (glowing blue; VDB3/4 absorb back-EMF) and KM1 & KM2 main contactors open, cutting battery power to the ACMs and dropping Main Bus 110 & PVL1 to 0.0V!",
     titleFa: "گام ۹: شمارش ۰ تا ۳۰ ثانیه‌ای KC3/KC4، خاموشی ACMها (۵ ثانیه) و قطع تغذیه توسط KM1/KM2 (۳۰ ثانیه)",
-    descFa: "با قطع خطوط 106a و 116a، بوبین تایمرهای KC3 و KC4 بی‌برق شده (درخشش آبی) و شمارش ۰ تا ۳۰ ثانیه آغاز می‌شود. حدود ۵ ثانیه پس از فرمان MVB، مبدل‌های ACM1 و ACM2 با فرمان VCU خاموش می‌شوند (PVL1 از 114.5V به 110.0V باتری می‌رسد). با اتمام ۳۰ ثانیه، تیغه‌های KC3 و KC4 باز شده و برق بوبین‌های KM1 و KM2 (خطوط 107 و 117) قطع می‌شود؛ حدود ۱ ثانیه بعد کنتاکتورهای اصلی KM1 و KM2 باز شده، برق باتری به ACMها قطع می‌گردد و خط 110 و PVL1 صفر می‌شوند.",
+    descFa: "با قطع خطوط 106a و 116a، بوبین تایمرهای KC3 و KC4 بی‌برق شده (درخشش آبی) و شمارش ۰ تا ۳۰ ثانیه آغاز می‌شود. حدود ۵ ثانیه پس از فرمان MVB، مبدل‌های ACM1 و ACM2 با فرمان VCU خاموش می‌شوند (PVL1 از 114.5V به 110.0V باتری می‌رسد). با اتمام ۳۰ ثانیه، تیغه‌های KC3 و KC4 باز شده و برق بوبین‌های KM1 و KM2 (خطوط 107 و 117) قطع می‌شود و کنتاکتورهای اصلی KM1 و KM2 باز شده، برق باتری به ACMها قطع می‌گردد و خط 110 و PVL1 صفر می‌شوند.",
     camera: "core",
     apply: () => {
       const b = state.breakers;
