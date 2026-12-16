@@ -5,6 +5,7 @@ import { evaluateCircuit } from './simulation/solver.js';
 import { buildSchematic } from './schematic/builder.js';
 import { renderVisuals } from './renderer/visualRenderer.js';
 import { setCamera, setupPanZoom, syncAutoFocusUI } from './ui/camera.js';
+import { initLabelEditor } from './ui/labelEditor.js';
 import {
   populateStepSelector,
   buildMcbControlGrid,
@@ -36,6 +37,7 @@ function initApp() {
     onPressFBT: pressFBT,
     onReleaseFBT: releaseFBT
   });
+  initLabelEditor();
   buildMcbControlGrid();
   setupPanZoom();
   bindUIEvents();

@@ -73,6 +73,18 @@
           <button class="cam-btn" data-zoom="0.82" title="Zoom Out">－</button>
           <div class="divider-v"></div>
           <button class="cam-btn locked" id="cam-focus-btn" data-action="toggle-autofocus" title="Keep View Static / Toggle Auto-Focus (Shortcut: L)">🔒 View Locked</button>
+          <div class="divider-v"></div>
+          <button class="cam-btn" id="cam-edit-labels-btn" title="Click any schematic label to edit it (or double-click anytime)">✏️ Edit Labels</button>
+          <button class="cam-btn hidden" id="cam-save-labels-btn" title="Save edited labels to browser storage">💾 Save</button>
+          <button class="cam-btn hidden" id="cam-reset-labels-btn" title="Restore all schematic labels to defaults">↺ Reset</button>
+        </div>
+
+        <!-- Inline Floating Popover for Editing Schematic Labels -->
+        <div id="label-editor-popover" class="hidden">
+          <input id="label-editor-input" type="text" autocomplete="off" spellcheck="false" aria-label="Edit label text" />
+          <button id="label-editor-apply" class="btn btn-cyan" title="Apply & Save (Enter)">✓</button>
+          <button id="label-editor-reset-one" class="btn" title="Restore this label's default">↺</button>
+          <button id="label-editor-cancel" class="btn" title="Cancel (Esc)">✕</button>
         </div>
 
         <!-- Floating Button to Re-Open Collapsed Panel -->

@@ -98,7 +98,8 @@ export function setupPanZoom() {
   }, { passive: false });
 
   vp.addEventListener('mousedown', e => {
-    if (e.target.closest('.interactive-breaker') || e.target.closest('.interactive-btn')) return;
+    if (e.target.closest('.interactive-breaker') || e.target.closest('.interactive-btn') || e.target.closest('#label-editor-popover')) return;
+    if (document.body.classList.contains('label-edit-mode') && e.target.closest('text.editable-label')) return;
     isPanning = true;
     panStart = { x: e.clientX, y: e.clientY };
   });
@@ -116,7 +117,8 @@ export function setupPanZoom() {
 
   // Mobile 1-finger pan & 2-finger pinch-to-zoom
   vp.addEventListener('touchstart', e => {
-    if (e.target.closest('.interactive-breaker') || e.target.closest('.interactive-btn')) return;
+    if (e.target.closest('.interactive-breaker') || e.target.closest('.interactive-btn') || e.target.closest('#label-editor-popover')) return;
+    if (document.body.classList.contains('label-edit-mode') && e.target.closest('text.editable-label')) return;
     if (e.touches.length === 1) {
       isPanning = true;
       panStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
