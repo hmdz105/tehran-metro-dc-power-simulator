@@ -23,25 +23,26 @@ import {
 } from './data/consumerBanks.js';
 import { createSys1Config, createSys2Config } from './data/coreSystems.js';
 
-function buildTrainBuses(compLayer, connLayer, sbtOutX) {
-  // Bus 123 (Shutdown)
-  const busSpecs = [
-    { num: '123', y: BUS_Y[123], evalFn: () => state.nodes.w123, colorFn: () => '#ef4444' }
-  ];
+function buildTrainBuses(compLayer, connLayer, sbtOutX, fbtOutX) {
+  // Rightmost connection X of each bus in Mc1/Mc2 (last car on right)
+  const xBus110End = MC1_MC2_BANK.xFeed; // 3979 (Mc1/Mc2 110V consumer bank drop)
+  const xBus121End = 3480;               // SBT pushbutton input
+  const xBus123End = fbtOutX;            // 3538 (FBT pushbutton output)
 
-  busSpecs.forEach(b => {
-    addWire([[50, b.y], [5080, b.y]], { evalFn: b.evalFn, colorFn: b.colorFn });
-    [55, 620, 1260, 3400].forEach(lx => {
-      el('text', {
-        x: lx, y: b.y - 5, fill: '#94a3b8',
-        'font-family': 'ui-monospace, monospace', 'font-size': 11, 'font-weight': '700'
-      }, compLayer).textContent = b.num;
-    });
+  // Bus 123 (Shutdown): sources from FBT output (3538) and flows LEFT across train
+  addWire([[xBus123End, BUS_Y[123]], [50, BUS_Y[123]]], {
+    evalFn: () => state.nodes.w123, colorFn: () => '#ef4444'
+  });
+  [55, 620, 1260, 3400].forEach(lx => {
+    el('text', {
+      x: lx, y: BUS_Y[123] - 5, fill: '#94a3b8',
+      'font-family': 'ui-monospace, monospace', 'font-size': 11, 'font-weight': '700'
+    }, compLayer).textContent = '123';
   });
 
   // Line 110 sources from ACM1 / Line 103 (x = 2420) and ACM2 / Line 113 (x = 3195) in green (#10b981):
   // - From ACM1 (2420): flows LEFT to x = 50, and RIGHT to midpoint (x = 2808)
-  // - From ACM2 (3195): flows LEFT to midpoint (x = 2808), and RIGHT to x = 5080
+  // - From ACM2 (3195): flows LEFT to midpoint (x = 2808), and RIGHT to Mc1/Mc2 bank drop (x = 3979)
   const x103Bus110 = 1805 + 615; // 2420 (Sys1 ACM1 / Line 103 junction on Bus 110)
   const x113Bus110 = 2580 + 615; // 3195 (Sys2 ACM2 / Line 113 junction on Bus 110)
   const xMidBus110 = Math.round((x103Bus110 + x113Bus110) / 2); // 2808
@@ -62,7 +63,7 @@ function buildTrainBuses(compLayer, connLayer, sbtOutX) {
     colorFn: () => '#10b981',
     reverseFn: () => !acm2FeedOn() && acm1FeedOn()
   });
-  addWire([[x113Bus110, BUS_Y[110]], [5080, BUS_Y[110]]], {
+  addWire([[x113Bus110, BUS_Y[110]], [xBus110End, BUS_Y[110]]], {
     evalFn: () => state.nodes.w110,
     colorFn: () => '#10b981'
   });
@@ -75,7 +76,7 @@ function buildTrainBuses(compLayer, connLayer, sbtOutX) {
 
   // Line 121 sources from Line 105 (x = 2325) and Line 115 (x = 3100):
   // - From Line 105 (2325): flows LEFT to x = 50, and RIGHT to Line 116 junction (x = 2715)
-  // - From Line 115 (3100): flows LEFT to Line 116 junction (x = 2715), and RIGHT to x = 5080
+  // - From Line 115 (3100): flows LEFT to Line 116 junction (x = 2715), and RIGHT to SBT input (x = 3480)
   const x105Bus121 = 1805 + 520; // 2325 (Sys1 VDB9 / Line 105 junction on Bus 121)
   const x116Bus121 = 2580 + 135; // 2715 (Sys2 KC2 / Line 116 drop on Bus 121)
   const x115Bus121 = 2580 + 520; // 3100 (Sys2 VDB10 / Line 115 junction on Bus 121)
@@ -94,7 +95,7 @@ function buildTrainBuses(compLayer, connLayer, sbtOutX) {
     colorFn: () => '#f59e0b',
     reverseFn: () => !state.nodes.w115 && state.nodes.w105
   });
-  addWire([[x115Bus121, BUS_Y[121]], [5080, BUS_Y[121]]], {
+  addWire([[x115Bus121, BUS_Y[121]], [xBus121End, BUS_Y[121]]], {
     evalFn: () => state.nodes.w121,
     colorFn: () => '#f59e0b'
   });
@@ -105,11 +106,8 @@ function buildTrainBuses(compLayer, connLayer, sbtOutX) {
     }, compLayer).textContent = '121';
   });
 
-  // Line 122 splits LEFT and RIGHT sourcing directly from SBT output junction (x = 3458)
+  // Line 122 terminates at SBT output junction (x = 3458) and flows LEFT across train
   addWire([[sbtOutX, BUS_Y[122]], [50, BUS_Y[122]]], {
-    evalFn: () => state.nodes.w122, colorFn: () => '#fbbf24'
-  });
-  addWire([[sbtOutX, BUS_Y[122]], [5080, BUS_Y[122]]], {
     evalFn: () => state.nodes.w122, colorFn: () => '#fbbf24'
   });
   [55, 620, 1260, 3400].forEach(lx => {
@@ -151,9 +149,9 @@ function buildConsumerBank(xFeed, columns, onToggleBreaker) {
     evalFn: () => state.nodes.w110,
     colorFn: () => '#10b981'
   });
-  addArcBridge(xFeed, BUS_Y[121], '#10b981');
-  addArcBridge(xFeed, BUS_Y[122], '#10b981');
-  addArcBridge(xFeed, BUS_Y[123], '#10b981');
+  if (xFeed <= 3480) addArcBridge(xFeed, BUS_Y[121], '#10b981');
+  if (xFeed <= 3458) addArcBridge(xFeed, BUS_Y[122], '#10b981');
+  if (xFeed <= 3538) addArcBridge(xFeed, BUS_Y[123], '#10b981');
 
   // 2. Horizontal 110V distribution bar
   if (xMax > xMin) {
@@ -569,7 +567,6 @@ function buildDrivingCab(compLayer, sbtOutX, callbacks) {
   addWire([[xSbt, BUS_Y[121]], [xSbt, 287]], {
     junctionStart: true, evalFn: () => state.nodes.w121, colorFn: () => '#f59e0b'
   });
-  addArcBridge(xSbt, BUS_Y[122], '#f59e0b');
   addArcBridge(xSbt, BUS_Y[123], '#f59e0b');
 
   const sbtG = el('g', { class: 'interactive-btn', transform: `translate(${xSbt}, 305)` }, compLayer);
@@ -596,9 +593,6 @@ function buildDrivingCab(compLayer, sbtOutX, callbacks) {
   addWire([[xFbt, BUS_Y[110]], [xFbt, 287]], {
     junctionStart: true, evalFn: () => state.nodes.w110, colorFn: () => '#10b981'
   });
-  addArcBridge(xFbt, BUS_Y[121], '#10b981');
-  addArcBridge(xFbt, BUS_Y[122], '#10b981');
-  addArcBridge(xFbt, BUS_Y[123], '#10b981');
 
   const fbtG = el('g', { class: 'interactive-btn', transform: `translate(${xFbt}, 305)` }, compLayer);
   el('rect', { x: -34, y: -28, width: 68, height: 56, rx: 8, fill: 'rgba(16, 185, 129, 0.14)', stroke: '#10b981', 'stroke-width': 1.5, opacity: 0.7, class: 'btn-halo' }, fbtG);
@@ -624,9 +618,6 @@ function buildDrivingCab(compLayer, sbtOutX, callbacks) {
   addWire([[xPvl, BUS_Y[110]], [xPvl, 290]], {
     junctionStart: true, evalFn: () => state.nodes.w110, colorFn: () => '#10b981'
   });
-  addArcBridge(xPvl, BUS_Y[121], '#10b981');
-  addArcBridge(xPvl, BUS_Y[122], '#10b981');
-  addArcBridge(xPvl, BUS_Y[123], '#10b981');
 
   addMCB('QF5', xPvl, 308, 'QF5', '110b', '', '', 'vertical', 'bottom', onToggleBreaker);
   el('text', { x: xPvl, y: 376, 'text-anchor': 'middle', fill: '#cbd5e1', 'font-family': '-apple-system, sans-serif', 'font-size': 8.8, 'font-weight': '600' }, compLayer).textContent = 'VOLTMETER';
@@ -652,9 +643,6 @@ function buildDrivingCab(compLayer, sbtOutX, callbacks) {
   addWire([[xDccp, BUS_Y[110]], [xDccp, 290]], {
     junctionStart: true, evalFn: () => state.nodes.w110, colorFn: () => '#10b981'
   });
-  addArcBridge(xDccp, BUS_Y[121], '#10b981');
-  addArcBridge(xDccp, BUS_Y[122], '#10b981');
-  addArcBridge(xDccp, BUS_Y[123], '#10b981');
 
   addMCB('QF17', xDccp, 308, 'QF17', '209', '', '', 'vertical', 'bottom', onToggleBreaker);
   el('text', { x: xDccp, y: 376, 'text-anchor': 'middle', fill: '#cbd5e1', 'font-family': '-apple-system, sans-serif', 'font-size': 8.8, 'font-weight': '600' }, compLayer).textContent = 'DCCP1 IN';
@@ -759,9 +747,10 @@ export function buildSchematic(callbacks) {
   resetSchematicVisuals();
 
   const sbtOutX = 3458;
+  const fbtOutX = 3538;
 
   // A. 4 Main Horizontal Train Bus Wires + 108-Pin Connectors
-  buildTrainBuses(compLayer, connLayer, sbtOutX);
+  buildTrainBuses(compLayer, connLayer, sbtOutX, fbtOutX);
 
   // B. Consumer Banks for M1/M2, Ma, and T1/T2
   buildConsumerBank(M1_M2_BANK.xFeed, M1_M2_BANK.columns, callbacks.onToggleBreaker);
