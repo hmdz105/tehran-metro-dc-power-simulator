@@ -61,6 +61,11 @@ export function renderVisuals() {
     } else {
       vis.blade.setAttribute('x2', closed ? '0' : '11');
       vis.blade.setAttribute('y2', closed ? '18' : '13');
+      if (vis.blade2) {
+        vis.blade2.setAttribute('x2', closed ? String(vis.poleDx) : String(vis.poleDx + 11));
+        vis.blade2.setAttribute('y2', closed ? '18' : '13');
+        vis.blade2.setAttribute('stroke', closed ? '#34d399' : '#f87171');
+      }
     }
     vis.blade.setAttribute('stroke', closed ? '#34d399' : '#f87171');
     vis.badge.setAttribute('fill', closed ? '#e2e8f0' : '#fca5a5');

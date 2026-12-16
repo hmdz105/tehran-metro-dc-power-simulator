@@ -107,14 +107,34 @@ export function addMCB(id, x, y, label, wireNum, loadTitle, dwgRef, orientation 
     return;
   }
 
-  // Vertical Miniature Circuit Breaker
-  el('rect', { x: -24, y: -24, width: 48, height: 48, rx: 5, fill: 'transparent', class: 'breaker-hit' }, g);
+  // Vertical Miniature Circuit Breaker (single-pole or double-pole)
+  const isDouble = !!(orientation && typeof orientation === 'object' && orientation.doublePole);
+  const poleDx = isDouble ? (orientation.poleDx || 22) : 0;
+  const gndWire = isDouble ? (orientation.gndWire || '') : '';
+
+  el('rect', { x: -24, y: -24, width: isDouble ? 48 + poleDx : 48, height: 48, rx: 5, fill: 'transparent', class: 'breaker-hit' }, g);
   el('line', { x1: -5, y1: -18, x2: 5, y2: -18, stroke: '#cbd5e1', 'stroke-width': 2 }, g);
   el('line', { x1: -5, y1: 18, x2: 5, y2: 18, stroke: '#cbd5e1', 'stroke-width': 2 }, g);
   const blade = el('line', {
     x1: 0, y1: -18, x2: 0, y2: 18,
     stroke: '#34d399', 'stroke-width': 2.8, 'stroke-linecap': 'round'
   }, g);
+
+  let blade2 = null;
+  if (isDouble) {
+    el('line', { x1: poleDx - 5, y1: -18, x2: poleDx + 5, y2: -18, stroke: '#cbd5e1', 'stroke-width': 2 }, g);
+    el('line', { x1: poleDx - 5, y1: 18, x2: poleDx + 5, y2: 18, stroke: '#cbd5e1', 'stroke-width': 2 }, g);
+    blade2 = el('line', {
+      x1: poleDx, y1: -18, x2: poleDx, y2: 18,
+      stroke: '#34d399', 'stroke-width': 2.8, 'stroke-linecap': 'round'
+    }, g);
+    // Mechanical gang-link dashed bar tying both poles together
+    el('line', {
+      x1: 0, y1: 0, x2: poleDx, y2: 0,
+      stroke: '#94a3b8', 'stroke-width': 1.5, 'stroke-dasharray': '3 2'
+    }, g);
+  }
+
   const badge = el('text', {
     x: -9, y: 4, 'text-anchor': 'end', fill: '#e2e8f0',
     'font-family': 'ui-monospace, monospace', 'font-size': 10, 'font-weight': '700'
@@ -162,19 +182,26 @@ export function addMCB(id, x, y, label, wireNum, loadTitle, dwgRef, orientation 
   } else {
     if (wireNum) {
       el('text', {
-        x: 8, y: 34, 'text-anchor': 'start', fill: '#38bdf8',
+        x: isDouble ? -6 : 8, y: 34, 'text-anchor': isDouble ? 'end' : 'start', fill: '#38bdf8',
         'font-family': 'ui-monospace, monospace', 'font-size': 9.2, 'font-weight': '600'
       }, g).textContent = wireNum;
     }
+    if (isDouble && gndWire) {
+      el('text', {
+        x: poleDx + 6, y: 34, 'text-anchor': 'start', fill: '#94a3b8',
+        'font-family': 'ui-monospace, monospace', 'font-size': 9.2, 'font-weight': '600'
+      }, g).textContent = gndWire;
+    }
+    const centerX = isDouble ? poleDx / 2 : 0;
     if (loadTitle) {
       el('text', {
-        x: 0, y: 78, 'text-anchor': 'middle', fill: '#cbd5e1',
+        x: centerX, y: 78, 'text-anchor': 'middle', fill: '#cbd5e1',
         'font-family': '-apple-system, sans-serif', 'font-size': 8.8, 'font-weight': '600'
       }, g).textContent = loadTitle;
     }
     if (dwgRef) {
       el('text', {
-        x: 0, y: 89, 'text-anchor': 'middle', fill: '#64748b',
+        x: centerX, y: 89, 'text-anchor': 'middle', fill: '#64748b',
         'font-family': 'ui-monospace, monospace', 'font-size': 8
       }, g).textContent = dwgRef;
     }
@@ -183,7 +210,7 @@ export function addMCB(id, x, y, label, wireNum, loadTitle, dwgRef, orientation 
   if (onToggleBreaker) {
     g.addEventListener('click', (e) => { e.stopPropagation(); onToggleBreaker(id); });
   }
-  schematicVisuals.mcbVisuals[id] = { blade, badge, orientation: 'vertical' };
+  schematicVisuals.mcbVisuals[id] = { blade, blade2, poleDx, badge, orientation: 'vertical' };
 }
 
 export function addDiode(id, x, y, label, dir = 'up', labelPos = 'auto') {

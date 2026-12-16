@@ -185,11 +185,26 @@ function buildConsumerBank(xFeed, columns, onToggleBreaker) {
         evalFn: () => state.nodes.w110,
         colorFn: () => '#10b981'
       });
-      addMCB(bot.id, x, yBotMcb, bot.qf, bot.wire, bot.name, bot.dwg, 'vertical', 'bottom', onToggleBreaker);
+      const mcbOrient = bot.doublePole ? { doublePole: true, poleDx: 22, gndWire: bot.gndWire } : 'vertical';
+      addMCB(bot.id, x, yBotMcb, bot.qf, bot.wire, bot.name, bot.dwg, mcbOrient, 'bottom', onToggleBreaker);
       addWire([[x, yBotMcb + 18], [x, 588]], {
         evalFn: () => state.nodes.w110 && state.breakers[bot.id],
         colorFn: () => '#34d399'
       });
+      if (bot.doublePole) {
+        const xGndPole = x + 22;
+        // Ground return from ATP (100A) up through right pole of QF31 to common ground 100
+        addWire([[xGndPole, 588], [xGndPole, yBotMcb + 18]], {
+          ground: true,
+          evalFn: () => state.nodes.w110 && state.breakers[bot.id]
+        });
+        addWire([[xGndPole, yBotMcb - 18], [xGndPole, 415], [xGndPole + 18, 415], [xGndPole + 18, 427]], {
+          ground: true,
+          evalFn: () => state.nodes.w110 && state.breakers[bot.id]
+        });
+        addArcBridge(xGndPole, ySubBus, '#94a3b8');
+        addGround100(xGndPole + 18, 427, '100');
+      }
     }
   });
 }

@@ -55,7 +55,7 @@ export const MC1_MC2_BANK = {
     { x: 4486, top: { id: 'MC_QF15', qf: 'QF15', wire: '650', name: 'CAR DOOR',    dwg: 'DWG.21' }, bot: { id: 'MC_QF28', qf: 'QF28', wire: '481',  name: 'HEATER CTRL', dwg: 'DWG.15' } },
     { x: 4564, top: null,                                                                           bot: { id: 'MC_QF29', qf: 'QF29', wire: '141',  name: 'MCM1 PWR',    dwg: 'DWG.42' } },
     { x: 4642, top: null,                                                                           bot: { id: 'MC_QF30', qf: 'QF30', wire: '142',  name: 'MCM2 PWR',    dwg: 'DWG.42' } },
-    { x: 4720, top: null,                                                                           bot: { id: 'MC_QF31', qf: 'QF31', wire: '850',  name: 'ATP',         dwg: 'DWG.10' } },
+    { x: 4720, top: null,                                                                           bot: { id: 'MC_QF31', qf: 'QF31', wire: '850', gndWire: '100A', doublePole: true, name: 'ATP', dwg: 'DWG.10' } },
     { x: 4798, top: null,                                                                           bot: { id: 'MC_QF32', qf: 'QF32', wire: '470',  name: 'WIPER',       dwg: 'DWG.34' } },
     { x: 4876, top: null,                                                                           bot: { id: 'MC_QF33', qf: 'QF33', wire: '143',  name: 'HV BOX',      dwg: 'DWG.43' } },
     { x: 4954, top: null,                                                                           bot: { id: 'MC_QF35', qf: 'QF35', wire: 'VH4',  name: 'SPARE',       dwg: '' } },
