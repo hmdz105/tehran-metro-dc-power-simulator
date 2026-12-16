@@ -202,7 +202,7 @@ export function renderVisuals() {
     } else if (item.run) {
       item.cfg.acmBoxEl.setAttribute('stroke', '#10b981');
       item.cfg.acmStatusEl.setAttribute('fill', '#34d399');
-      item.cfg.acmStatusEl.textContent = item.chg ? 'LVR ON · CHG 103a' : 'LVR ON · 114.5V';
+      item.cfg.acmStatusEl.textContent = item.chg ? `LVR ON · CHG ${item.cfg.w103aNum}` : 'LVR ON · 114.5V';
     } else {
       item.cfg.acmBoxEl.setAttribute('stroke', '#475569');
       item.cfg.acmStatusEl.setAttribute('fill', '#64748b');
