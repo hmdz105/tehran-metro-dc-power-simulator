@@ -144,7 +144,7 @@ function buildConsumerBank(xFeed, columns, onToggleBreaker) {
 
   // 1. Dedicated vertical feeder drop from Bus 110 to horizontal distribution bar
   addWire([[xFeed, BUS_Y[110]], [xFeed, ySubBus]], {
-    junctionStart: true,
+    junctionStart: xFeed < MC1_MC2_BANK.xFeed,
     junctionEnd: true,
     evalFn: () => state.nodes.w110,
     colorFn: () => '#10b981'
@@ -565,7 +565,7 @@ function buildDrivingCab(compLayer, sbtOutX, callbacks) {
   // 1. SBT Pushbutton (Bus 121 -> Bus 122)
   const xSbt = 3480;
   addWire([[xSbt, BUS_Y[121]], [xSbt, 287]], {
-    junctionStart: true, evalFn: () => state.nodes.w121, colorFn: () => '#f59e0b'
+    evalFn: () => state.nodes.w121, colorFn: () => '#f59e0b'
   });
   addArcBridge(xSbt, BUS_Y[123], '#f59e0b');
 
@@ -585,7 +585,7 @@ function buildDrivingCab(compLayer, sbtOutX, callbacks) {
   schematicVisuals.sbtVisual = { bar: sbtBar, cap: sbtCap };
 
   addWire([[xSbt, 323], [xSbt, 355], [sbtOutX, 355], [sbtOutX, BUS_Y[122]]], {
-    junctionEnd: true, evalFn: () => state.nodes.w122, colorFn: () => '#fbbf24'
+    evalFn: () => state.nodes.w122, colorFn: () => '#fbbf24'
   });
 
   // 2. FBT Pushbutton (Bus 110 -> Bus 123)
@@ -610,7 +610,7 @@ function buildDrivingCab(compLayer, sbtOutX, callbacks) {
   schematicVisuals.fbtVisual = { bar: fbtBar, cap: fbtCap };
 
   addWire([[xFbt, 323], [xFbt, 355], [xFbt - 22, 355], [xFbt - 22, BUS_Y[123]]], {
-    junctionEnd: true, evalFn: () => state.nodes.w123, colorFn: () => '#ef4444'
+    evalFn: () => state.nodes.w123, colorFn: () => '#ef4444'
   });
 
   // 3. PVL1 Cab Voltmeter (Bus 110 -> QF5 -> 110b -> PVL1 -> Ground 100)
