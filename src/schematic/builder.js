@@ -23,8 +23,9 @@ import {
 } from './data/consumerBanks.js';
 import { createSys1Config, createSys2Config } from './data/coreSystems.js';
 
-const dcColor = () => (state.acm1Running || state.acm2Running) ? '#10b981' : '#f59e0b';
-const dcBranchColor = () => (state.acm1Running || state.acm2Running) ? '#34d399' : '#fbbf24';
+const isAcmSupplying = () => (state.acm1Running || state.acm2Running) && !(state.mode === 'step' && state.currentStep === 4);
+const dcColor = () => isAcmSupplying() ? '#10b981' : '#f59e0b';
+const dcBranchColor = () => isAcmSupplying() ? '#34d399' : '#fbbf24';
 
 function buildTrainBuses(compLayer, connLayer, sbtOutX, fbtOutX) {
   // Rightmost connection X of each bus in Mc1/Mc2 (last car on right)
@@ -234,7 +235,7 @@ function buildCoreSystem(cfg, compLayer, onToggleBreaker) {
   const yCoilTop    = yCoilCenter - 15; // 850
   const yCoilBot    = yCoilCenter + 15; // 880
   const yGndRail    = 1040;
-  const sysColor    = () => state[acmRunKey] ? '#10b981' : '#f59e0b';
+  const sysColor    = () => (state[acmRunKey] && !(state.mode === 'step' && state.currentStep === 4)) ? '#10b981' : '#f59e0b';
 
   // 1. Shared Bottom Ground Rail (100) for all 4 relay coils (gray animation toward ground)
   addWire([[xColLatch, yGndRail], [xColKc1, yGndRail]], {
