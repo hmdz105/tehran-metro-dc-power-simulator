@@ -164,9 +164,10 @@ function buildConsumerBank(xFeed, columns, onToggleBreaker) {
   // 3. Individual upward (top) and downward (bottom) MCB branches
   columns.forEach(col => {
     const { x, top, bot } = col;
+    const isBranch = (x > xMin && x < xMax) || !!(top && bot);
     if (top) {
       addWire([[x, ySubBus], [x, yTopMcb + 18]], {
-        junctionStart: true,
+        junctionStart: isBranch,
         evalFn: () => state.nodes.w110,
         colorFn: () => '#10b981'
       });
@@ -179,7 +180,7 @@ function buildConsumerBank(xFeed, columns, onToggleBreaker) {
 
     if (bot) {
       addWire([[x, ySubBus], [x, yBotMcb - 18]], {
-        junctionStart: true,
+        junctionStart: isBranch && !top,
         evalFn: () => state.nodes.w110,
         colorFn: () => '#10b981'
       });
@@ -697,7 +698,7 @@ function buildDrivingCab(compLayer, sbtOutX, callbacks) {
   CAB_24V_BRANCHES.forEach(item => {
     // Tap down from 24A (+24V) bus to MCB
     addWire([[item.x, y24Bus], [item.x, y24Mcb - 18]], {
-      junctionStart: true, evalFn: () => state.nodes.w24v, colorFn: () => '#a855f7'
+      junctionStart: item.x < 4325, evalFn: () => state.nodes.w24v, colorFn: () => '#a855f7'
     });
     addMCB(item.id, item.x, y24Mcb, item.id, item.wire, '', '', 'vertical', 'bottom', onToggleBreaker);
 
@@ -731,7 +732,7 @@ function buildDrivingCab(compLayer, sbtOutX, callbacks) {
       schematicVisuals.cab24LoadBoxes.push({ id: item.id, box });
 
       addWire([[item.x, y24Box + 54], [item.x, y24Ret]], {
-        ground: true, junctionEnd: true,
+        ground: true, junctionEnd: item.x < 4325,
         evalFn: () => state.nodes.w24v && state.breakers[item.id]
       });
     }
