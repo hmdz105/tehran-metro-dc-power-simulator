@@ -242,7 +242,11 @@ function buildCoreSystem(cfg, compLayer, onToggleBreaker) {
   addWire([[xColKc5, yGndRail], [xColKm, yGndRail]], {
     ground: true, evalFn: () => state.coils[kc5Id]
   });
-  addGround100(xColKm, yGndRail, '100');
+  addWire([[xColKm, yGndRail], [xColKm, yGndRail + 18]], {
+    ground: true, junctionStart: true,
+    evalFn: () => state.coils[kc3Id] || state.coils[kc1Id] || state.coils[kmId] || state.coils[kc5Id]
+  });
+  addGround100(xColKm, yGndRail + 18, '100');
 
   // 2. Column 1 (System 1): KC1 Aux NO -> PB01 -> DX89 -> MVB -> VCU
   if (includeDX89) {
