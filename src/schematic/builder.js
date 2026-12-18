@@ -23,6 +23,9 @@ import {
 } from './data/consumerBanks.js';
 import { createSys1Config, createSys2Config } from './data/coreSystems.js';
 
+const dcColor = () => (state.acm1Running || state.acm2Running) ? '#10b981' : '#f59e0b';
+const dcBranchColor = () => (state.acm1Running || state.acm2Running) ? '#34d399' : '#fbbf24';
+
 function buildTrainBuses(compLayer, connLayer, sbtOutX, fbtOutX) {
   // Rightmost connection X of each bus in Mc1/Mc2 (last car on right)
   const xBus110End = MC1_MC2_BANK.xFeed; // 3979 (Mc1/Mc2 110V consumer bank drop)
@@ -40,9 +43,8 @@ function buildTrainBuses(compLayer, connLayer, sbtOutX, fbtOutX) {
     }, compLayer).textContent = '123';
   });
 
-  // Line 110 sources from ACM1 / Line 103 (x = 2420) and ACM2 / Line 113 (x = 3195) in green (#10b981):
-  // - From ACM1 (2420): flows LEFT to x = 50, and RIGHT to midpoint (x = 2808)
-  // - From ACM2 (3195): flows LEFT to midpoint (x = 2808), and RIGHT to Mc1/Mc2 bank drop (x = 3979)
+  // Line 110 sources from ACM1 / Line 103 (x = 2420) and ACM2 / Line 113 (x = 3195):
+  // - Orange when supplied by batteries (110V), Green when supplied by ACM1/ACM2 (114.5V)
   const x103Bus110 = 1805 + 615; // 2420 (Sys1 ACM1 / Line 103 junction on Bus 110)
   const x113Bus110 = 2580 + 615; // 3195 (Sys2 ACM2 / Line 113 junction on Bus 110)
   const xMidBus110 = Math.round((x103Bus110 + x113Bus110) / 2); // 2808
@@ -51,21 +53,21 @@ function buildTrainBuses(compLayer, connLayer, sbtOutX, fbtOutX) {
 
   addWire([[x103Bus110, BUS_Y[110]], [50, BUS_Y[110]]], {
     evalFn: () => state.nodes.w110,
-    colorFn: () => '#10b981'
+    colorFn: dcColor
   });
   addWire([[x103Bus110, BUS_Y[110]], [xMidBus110, BUS_Y[110]]], {
     evalFn: () => state.nodes.w110,
-    colorFn: () => '#10b981',
+    colorFn: dcColor,
     reverseFn: () => !acm1FeedOn() && acm2FeedOn()
   });
   addWire([[x113Bus110, BUS_Y[110]], [xMidBus110, BUS_Y[110]]], {
     evalFn: () => state.nodes.w110,
-    colorFn: () => '#10b981',
+    colorFn: dcColor,
     reverseFn: () => !acm2FeedOn() && acm1FeedOn()
   });
   addWire([[x113Bus110, BUS_Y[110]], [xBus110End, BUS_Y[110]]], {
     evalFn: () => state.nodes.w110,
-    colorFn: () => '#10b981'
+    colorFn: dcColor
   });
   [55, 620, 1260, 3400].forEach(lx => {
     el('text', {
@@ -83,21 +85,21 @@ function buildTrainBuses(compLayer, connLayer, sbtOutX, fbtOutX) {
 
   addWire([[x105Bus121, BUS_Y[121]], [50, BUS_Y[121]]], {
     evalFn: () => state.nodes.w121,
-    colorFn: () => '#f59e0b'
+    colorFn: dcColor
   });
   addWire([[x105Bus121, BUS_Y[121]], [x116Bus121, BUS_Y[121]]], {
     evalFn: () => state.nodes.w121,
-    colorFn: () => '#f59e0b',
+    colorFn: dcColor,
     reverseFn: () => !state.nodes.w105 && state.nodes.w115
   });
   addWire([[x115Bus121, BUS_Y[121]], [x116Bus121, BUS_Y[121]]], {
     evalFn: () => state.nodes.w121,
-    colorFn: () => '#f59e0b',
+    colorFn: dcColor,
     reverseFn: () => !state.nodes.w115 && state.nodes.w105
   });
   addWire([[x115Bus121, BUS_Y[121]], [xBus121End, BUS_Y[121]]], {
     evalFn: () => state.nodes.w121,
-    colorFn: () => '#f59e0b'
+    colorFn: dcColor
   });
   [55, 620, 1260, 3400].forEach(lx => {
     el('text', {
@@ -108,7 +110,7 @@ function buildTrainBuses(compLayer, connLayer, sbtOutX, fbtOutX) {
 
   // Line 122 terminates at SBT output junction (x = 3458) and flows LEFT across train
   addWire([[sbtOutX, BUS_Y[122]], [50, BUS_Y[122]]], {
-    evalFn: () => state.nodes.w122, colorFn: () => '#fbbf24'
+    evalFn: () => state.nodes.w122, colorFn: dcColor
   });
   [55, 620, 1260, 3400].forEach(lx => {
     el('text', {
@@ -147,7 +149,7 @@ function buildConsumerBank(xFeed, columns, onToggleBreaker) {
     junctionStart: xFeed < MC1_MC2_BANK.xFeed,
     junctionEnd: true,
     evalFn: () => state.nodes.w110,
-    colorFn: () => '#10b981'
+    colorFn: dcColor
   });
   if (xFeed <= 3480) addArcBridge(xFeed, BUS_Y[121], '#10b981');
   if (xFeed <= 3458) addArcBridge(xFeed, BUS_Y[122], '#10b981');
@@ -157,7 +159,7 @@ function buildConsumerBank(xFeed, columns, onToggleBreaker) {
   if (xMax > xMin) {
     addWire([[xMin, ySubBus], [xMax, ySubBus]], {
       evalFn: () => state.nodes.w110,
-      colorFn: () => '#10b981'
+      colorFn: dcColor
     });
   }
 
@@ -169,12 +171,12 @@ function buildConsumerBank(xFeed, columns, onToggleBreaker) {
       addWire([[x, ySubBus], [x, yTopMcb + 18]], {
         junctionStart: isBranch,
         evalFn: () => state.nodes.w110,
-        colorFn: () => '#10b981'
+        colorFn: dcColor
       });
       addMCB(top.id, x, yTopMcb, top.qf, top.wire, top.name, top.dwg, 'vertical', 'top', onToggleBreaker);
       addWire([[x, yTopMcb - 18], [x, 342]], {
         evalFn: () => state.nodes.w110 && state.breakers[top.id],
-        colorFn: () => '#34d399'
+        colorFn: dcBranchColor
       });
     }
 
@@ -182,13 +184,13 @@ function buildConsumerBank(xFeed, columns, onToggleBreaker) {
       addWire([[x, ySubBus], [x, yBotMcb - 18]], {
         junctionStart: isBranch && !top,
         evalFn: () => state.nodes.w110,
-        colorFn: () => '#10b981'
+        colorFn: dcColor
       });
       const mcbOrient = bot.doublePole ? { doublePole: true, poleDx: 22, gndWire: bot.gndWire } : 'vertical';
       addMCB(bot.id, x, yBotMcb, bot.qf, bot.wire, bot.name, bot.dwg, mcbOrient, 'bottom', onToggleBreaker);
       addWire([[x, yBotMcb + 18], [x, 588]], {
         evalFn: () => state.nodes.w110 && state.breakers[bot.id],
-        colorFn: () => '#34d399'
+        colorFn: dcBranchColor
       });
       if (bot.doublePole) {
         const xGndPole = x + 22;
@@ -232,6 +234,7 @@ function buildCoreSystem(cfg, compLayer, onToggleBreaker) {
   const yCoilTop    = yCoilCenter - 15; // 850
   const yCoilBot    = yCoilCenter + 15; // 880
   const yGndRail    = 1040;
+  const sysColor    = () => state[acmRunKey] ? '#10b981' : '#f59e0b';
 
   // 1. Shared Bottom Ground Rail (100) for all 4 relay coils (gray animation toward ground)
   addWire([[xColLatch, yGndRail], [xColKc1, yGndRail]], {
@@ -252,7 +255,7 @@ function buildCoreSystem(cfg, compLayer, onToggleBreaker) {
   // 2. Column 1 (System 1): KC1 Aux NO -> PB01 -> DX89 -> MVB -> VCU
   if (includeDX89) {
     addWire([[xColAux, BUS_Y[121]], [xColAux, 752]], {
-      junctionStart: true, evalFn: () => state.nodes.w121, colorFn: () => '#f59e0b'
+      junctionStart: true, evalFn: () => state.nodes.w121, colorFn: dcColor
     });
     addArcBridge(xColAux, BUS_Y[122], '#f59e0b');
     addArcBridge(xColAux, BUS_Y[123], '#f59e0b');
@@ -292,7 +295,7 @@ function buildCoreSystem(cfg, compLayer, onToggleBreaker) {
 
   // 3. Column 2: Self-Latching Loop + Off-Delay Timer KC3/KC4
   addWire([[xColLatch, BUS_Y[121]], [xColLatch, 522]], {
-    junctionStart: true, evalFn: () => state.nodes.w121, colorFn: () => '#f59e0b'
+    junctionStart: true, evalFn: () => state.nodes.w121, colorFn: dcColor
   });
   addArcBridge(xColLatch, BUS_Y[122], '#f59e0b');
   addArcBridge(xColLatch, BUS_Y[123], '#f59e0b');
@@ -300,7 +303,7 @@ function buildCoreSystem(cfg, compLayer, onToggleBreaker) {
   addContact(kc1Id + '_latch', xColLatch, 540, kc1Id, 'NO', 'vertical', false);
 
   addWire([[xColLatch, 558], [xColLatch, 622]], {
-    evalFn: () => state.nodes[w106Key], colorFn: () => '#f59e0b'
+    evalFn: () => state.nodes[w106Key], colorFn: dcColor
   });
   el('text', { x: xColLatch - 10, y: 595, 'text-anchor': 'end', fill: '#f59e0b', 'font-family': 'ui-monospace, monospace', 'font-size': 10.5 }, compLayer).textContent = w106Num;
 
@@ -308,12 +311,12 @@ function buildCoreSystem(cfg, compLayer, onToggleBreaker) {
 
   const yNode106a = 740;
   addWire([[xColLatch, 658], [xColLatch, yNode106a]], {
-    junctionEnd: true, evalFn: () => state.nodes[w106aKey], colorFn: () => '#f59e0b'
+    junctionEnd: true, evalFn: () => state.nodes[w106aKey], colorFn: dcColor
   });
   el('text', { x: xColLatch - 10, y: 705, 'text-anchor': 'end', fill: '#f59e0b', 'font-family': 'ui-monospace, monospace', 'font-size': 10.5 }, compLayer).textContent = w106aNum;
 
   addWire([[xColLatch, yNode106a], [xColLatch, yCoilTop]], {
-    evalFn: () => state.nodes[w106aKey], colorFn: () => '#f59e0b'
+    evalFn: () => state.nodes[w106aKey], colorFn: dcColor
   });
   addCoil(kc3Id, xColLatch, yCoilCenter, kc3Id, 'OFF-DELAY');
 
@@ -333,21 +336,21 @@ function buildCoreSystem(cfg, compLayer, onToggleBreaker) {
   // Latch diode VDB11 / VDB12 to xColKc1
   const xVdbLatch = (xColLatch + xColKc1) / 2;
   addWire([[xColLatch, yNode106a], [xVdbLatch - 8, yNode106a]], {
-    evalFn: () => state.nodes[w106aKey], colorFn: () => '#f59e0b'
+    evalFn: () => state.nodes[w106aKey], colorFn: dcColor
   });
   addDiode(vdbLatch, xVdbLatch, yNode106a, vdbLatch, 'right');
   addWire([[xVdbLatch + 8, yNode106a], [xColKc1, yNode106a]], {
-    junctionEnd: true, evalFn: () => state.nodes[w106aKey], colorFn: () => '#f59e0b'
+    junctionEnd: true, evalFn: () => state.nodes[w106aKey], colorFn: dcColor
   });
 
   // 4. Column 3: Bus 122 + Latch -> KC1/KC2 Coil
   addWire([[xColKc1, BUS_Y[122]], [xColKc1, yNode106a]], {
-    junctionStart: true, evalFn: () => state.nodes.w122, colorFn: () => '#fbbf24'
+    junctionStart: true, evalFn: () => state.nodes.w122, colorFn: dcColor
   });
   addArcBridge(xColKc1, BUS_Y[123], '#fbbf24');
 
   addWire([[xColKc1, yNode106a], [xColKc1, yCoilTop]], {
-    evalFn: () => state.coils[kc1Id], colorFn: () => '#f59e0b'
+    evalFn: () => state.coils[kc1Id], colorFn: dcColor
   });
   addCoil(kc1Id, xColKc1, yCoilCenter, kc1Id);
 
@@ -365,7 +368,7 @@ function buildCoreSystem(cfg, compLayer, onToggleBreaker) {
 
   // 5. Column 4: Bus 121 -> KC3/KC4 Timed NO -> 107/117 -> KM1/KM2 Coil
   addWire([[xColKm, BUS_Y[121]], [xColKm, 622]], {
-    junctionStart: true, evalFn: () => state.nodes.w121, colorFn: () => '#f59e0b'
+    junctionStart: true, evalFn: () => state.nodes.w121, colorFn: dcColor
   });
   addArcBridge(xColKm, BUS_Y[122], '#f59e0b');
   addArcBridge(xColKm, BUS_Y[123], '#f59e0b');
@@ -373,7 +376,7 @@ function buildCoreSystem(cfg, compLayer, onToggleBreaker) {
   addContact(kc3Id + '_timed', xColKm, 640, kc3Id, 'NO', 'vertical', true);
 
   addWire([[xColKm, 658], [xColKm, yCoilTop]], {
-    evalFn: () => state.nodes[w107Key], colorFn: () => '#f59e0b'
+    evalFn: () => state.nodes[w107Key], colorFn: dcColor
   });
   el('text', { x: xColKm - 10, y: 745, 'text-anchor': 'end', fill: '#f59e0b', 'font-family': 'ui-monospace, monospace', 'font-size': 10.5 }, compLayer).textContent = w107Num;
 
@@ -441,7 +444,7 @@ function buildCoreSystem(cfg, compLayer, onToggleBreaker) {
   // Wire 101/111 (reverses downward when ACM charges battery)
   addWire([[xColPower, yBatCenter - 28], [xColPower, yQfMain + 18]], {
     evalFn: () => state.nodes[w101Key],
-    colorFn: () => state[acmChargeKey] ? '#10b981' : '#f59e0b',
+    colorFn: sysColor,
     reverseFn: () => state[acmChargeKey]
   });
   el('text', { x: xColPower + 10, y: 905, fill: '#f59e0b', 'font-family': 'ui-monospace, monospace', 'font-size': 10.5 }, compLayer).textContent = w101Num;
@@ -452,26 +455,26 @@ function buildCoreSystem(cfg, compLayer, onToggleBreaker) {
   addWire([[xColPower, yQfMain - 18], [xColPower, yNode102]], {
     junctionEnd: true,
     evalFn: () => state.nodes[w102Key],
-    colorFn: () => state[acmChargeKey] ? '#10b981' : '#f59e0b',
+    colorFn: sysColor,
     reverseFn: () => state[acmChargeKey]
   });
   el('text', { x: xColPower + 10, y: 822, fill: '#f59e0b', 'font-family': 'ui-monospace, monospace', 'font-size': 10.5 }, compLayer).textContent = w102Num;
 
   // Standby Branch (xColStdby): 102/112 -> QF3/QF4 -> 105/115 -> VDB9/VDB10 -> Bus 121
   addWire([[xColPower, yNode102], [xColStdby, yNode102], [xColStdby, 558]], {
-    evalFn: () => state.nodes[w102Key], colorFn: () => '#f59e0b'
+    evalFn: () => state.nodes[w102Key], colorFn: sysColor
   });
   addMCB(qfStandby, xColStdby, 540, qfStandby, '', 'CTRL', '', 'vertical', 'bottom', onToggleBreaker);
 
   addWire([[xColStdby, 522], [xColStdby, 338]], {
-    evalFn: () => state.nodes[w105Key], colorFn: () => '#f59e0b'
+    evalFn: () => state.nodes[w105Key], colorFn: sysColor
   });
   el('text', { x: xColStdby - 10, y: 440, 'text-anchor': 'end', fill: '#f59e0b', 'font-family': 'ui-monospace, monospace', 'font-size': 10.5 }, compLayer).textContent = w105Num;
 
   addDiode(vdbStandby, xColStdby, 330, vdbStandby, 'up');
 
   addWire([[xColStdby, 322], [xColStdby, BUS_Y[121]]], {
-    junctionEnd: true, evalFn: () => state.nodes[w105Key], colorFn: () => '#f59e0b'
+    junctionEnd: true, evalFn: () => state.nodes[w105Key], colorFn: sysColor
   });
   addArcBridge(xColStdby, BUS_Y[122], '#f59e0b');
   addArcBridge(xColStdby, BUS_Y[123], '#f59e0b');
@@ -479,7 +482,7 @@ function buildCoreSystem(cfg, compLayer, onToggleBreaker) {
   // Main Power Column UPWARD: 102 -> KM -> 103a -> ACM (B+) -> 103 -> VDB -> Bus 110
   addWire([[xColPower, yNode102], [xColPower, yKmMain + 18]], {
     evalFn: () => state.nodes[w102Key],
-    colorFn: () => state[acmChargeKey] ? '#10b981' : '#f59e0b',
+    colorFn: sysColor,
     reverseFn: () => state[acmChargeKey]
   });
 
@@ -488,7 +491,7 @@ function buildCoreSystem(cfg, compLayer, onToggleBreaker) {
   // Wire 103a / 113a: KM1/KM2 -> ACM B+ (flows UP during battery start, REVERSES DOWNWARD when ACM charges battery!)
   addWire([[xColPower, yKmMain - 18], [xColPower, yAcmBot]], {
     evalFn: () => state.nodes[w103aKey],
-    colorFn: () => '#10b981',
+    colorFn: sysColor,
     reverseFn: () => state[acmChargeKey]
   });
   el('text', { x: xColPower + 10, y: 695, fill: '#34d399', 'font-family': 'ui-monospace, monospace', 'font-size': 10.5, 'font-weight': '700' }, compLayer).textContent = w103aNum;
@@ -508,12 +511,12 @@ function buildCoreSystem(cfg, compLayer, onToggleBreaker) {
   const yAcmMid = (yAcmTop + yAcmBot) / 2;
   addWire([[xColPower, yAcmBot], [xColPower, yAcmMid]], {
     evalFn: () => state.nodes[w103aKey],
-    colorFn: () => '#10b981',
+    colorFn: sysColor,
     reverseFn: () => state[acmChargeKey]
   });
   addWire([[xColPower, yAcmMid], [xColPower, yAcmTop]], {
     evalFn: () => state.nodes[w103Key] || state[acmRunKey],
-    colorFn: () => '#10b981'
+    colorFn: sysColor
   });
 
   el('text', { x: xColPower, y: yAcmTop + 18, 'text-anchor': 'middle', fill: '#f8fafc', 'font-family': 'ui-monospace, monospace', 'font-size': 13, 'font-weight': '700' }, compLayer).textContent = acmLabel;
@@ -533,19 +536,19 @@ function buildCoreSystem(cfg, compLayer, onToggleBreaker) {
 
   // Wire 103 / 113: Top of ACM -> Diode VDB1/VDB2 -> Bus 110
   addWire([[xColPower, yAcmTop], [xColPower, yVdbMain + 8]], {
-    evalFn: () => state.nodes[w103Key] || state[acmRunKey], colorFn: () => '#10b981'
+    evalFn: () => state.nodes[w103Key] || state[acmRunKey], colorFn: sysColor
   });
   el('text', { x: xColPower - 10, y: 538, 'text-anchor': 'end', fill: '#10b981', 'font-family': 'ui-monospace, monospace', 'font-size': 10.5, 'font-weight': '700' }, compLayer).textContent = w103Num;
 
   addDiode(vdbMain, xColPower, yVdbMain, vdbMain, 'up');
 
   addWire([[xColPower, yVdbMain - 8], [xColPower, yAcmCtrlTap]], {
-    junctionEnd: true, evalFn: () => state.nodes[w103Key] || state[acmRunKey], colorFn: () => '#10b981'
+    junctionEnd: true, evalFn: () => state.nodes[w103Key] || state[acmRunKey], colorFn: sysColor
   });
   addWire([[xColPower, yAcmCtrlTap], [xColPower, BUS_Y[110]]], {
     junctionEnd: true,
     evalFn: () => state.nodes.w110,
-    colorFn: () => '#10b981',
+    colorFn: dcColor,
     reverseFn: () => !(state.nodes[w103Key] || state[acmRunKey]) && state.nodes.w110
   });
   addArcBridge(xColPower, BUS_Y[121], '#10b981');
@@ -554,12 +557,12 @@ function buildCoreSystem(cfg, compLayer, onToggleBreaker) {
 
   // ACM Control Power Input: Bus 110 tap -> QF24/QF25 -> Wire 124/125 -> ACM right side
   addWire([[xColPower, yAcmCtrlTap], [xColAcmCtrl, yAcmCtrlTap], [xColAcmCtrl, 482]], {
-    evalFn: () => state.nodes.w110, colorFn: () => '#10b981'
+    evalFn: () => state.nodes.w110, colorFn: dcColor
   });
   addMCB(qfAcm, xColAcmCtrl, 500, qfAcm, '', `${acmLabel} PWR`, 'DWG.43', 'vertical', 'right', onToggleBreaker);
 
   addWire([[xColAcmCtrl, 518], [xColAcmCtrl, yAcmMid], [xColPower + acmHalfW, yAcmMid]], {
-    evalFn: () => state.nodes[w124Key], colorFn: () => '#06b6d4'
+    evalFn: () => state.nodes[w124Key], colorFn: dcColor
   });
   el('text', { x: xColAcmCtrl + 8, y: 585, fill: '#06b6d4', 'font-family': 'ui-monospace, monospace', 'font-size': 10.5 }, compLayer).textContent = w124Num;
 }
@@ -570,7 +573,7 @@ function buildDrivingCab(compLayer, sbtOutX, callbacks) {
   // 1. SBT Pushbutton (Bus 121 -> Bus 122)
   const xSbt = 3480;
   addWire([[xSbt, BUS_Y[121]], [xSbt, 287]], {
-    evalFn: () => state.nodes.w121, colorFn: () => '#f59e0b'
+    evalFn: () => state.nodes.w121, colorFn: dcColor
   });
   addArcBridge(xSbt, BUS_Y[123], '#f59e0b');
 
@@ -590,13 +593,13 @@ function buildDrivingCab(compLayer, sbtOutX, callbacks) {
   schematicVisuals.sbtVisual = { bar: sbtBar, cap: sbtCap };
 
   addWire([[xSbt, 323], [xSbt, 355], [sbtOutX, 355], [sbtOutX, BUS_Y[122]]], {
-    evalFn: () => state.nodes.w122, colorFn: () => '#fbbf24'
+    evalFn: () => state.nodes.w122, colorFn: dcColor
   });
 
   // 2. FBT Pushbutton (Bus 110 -> Bus 123)
   const xFbt = 3560;
   addWire([[xFbt, BUS_Y[110]], [xFbt, 287]], {
-    junctionStart: true, evalFn: () => state.nodes.w110, colorFn: () => '#10b981'
+    junctionStart: true, evalFn: () => state.nodes.w110, colorFn: dcColor
   });
 
   const fbtG = el('g', { class: 'interactive-btn', transform: `translate(${xFbt}, 305)` }, compLayer);
@@ -621,14 +624,14 @@ function buildDrivingCab(compLayer, sbtOutX, callbacks) {
   // 3. PVL1 Cab Voltmeter (Bus 110 -> QF5 -> 110b -> PVL1 -> Ground 100)
   const xPvl = 3645;
   addWire([[xPvl, BUS_Y[110]], [xPvl, 290]], {
-    junctionStart: true, evalFn: () => state.nodes.w110, colorFn: () => '#10b981'
+    junctionStart: true, evalFn: () => state.nodes.w110, colorFn: dcColor
   });
 
   addMCB('QF5', xPvl, 308, 'QF5', '110b', '', '', 'vertical', 'bottom', onToggleBreaker);
   el('text', { x: xPvl, y: 376, 'text-anchor': 'middle', fill: '#cbd5e1', 'font-family': '-apple-system, sans-serif', 'font-size': 8.8, 'font-weight': '600' }, compLayer).textContent = 'VOLTMETER';
 
   addWire([[xPvl, 326], [xPvl, 388]], {
-    evalFn: () => state.nodes.w110b, colorFn: () => '#10b981'
+    evalFn: () => state.nodes.w110b, colorFn: dcColor
   });
 
   const pvlG = el('g', { transform: `translate(${xPvl}, 412)` }, compLayer);
@@ -646,13 +649,13 @@ function buildDrivingCab(compLayer, sbtOutX, callbacks) {
   // 4. DCCP1 (110VDC -> 24VDC Cab Power Supply) via QF17 (Wire 209)
   const xDccp = 3745;
   addWire([[xDccp, BUS_Y[110]], [xDccp, 290]], {
-    junctionStart: true, evalFn: () => state.nodes.w110, colorFn: () => '#10b981'
+    junctionStart: true, evalFn: () => state.nodes.w110, colorFn: dcColor
   });
 
   addMCB('QF17', xDccp, 308, 'QF17', '209', '', '', 'vertical', 'bottom', onToggleBreaker);
   el('text', { x: xDccp, y: 376, 'text-anchor': 'middle', fill: '#cbd5e1', 'font-family': '-apple-system, sans-serif', 'font-size': 8.8, 'font-weight': '600' }, compLayer).textContent = 'DCCP1 IN';
   addWire([[xDccp, 326], [xDccp, 385]], {
-    evalFn: () => state.nodes.w209, colorFn: () => '#10b981'
+    evalFn: () => state.nodes.w209, colorFn: dcColor
   });
 
   const dccpBox = el('rect', {
