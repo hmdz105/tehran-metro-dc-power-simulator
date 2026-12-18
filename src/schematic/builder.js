@@ -174,7 +174,7 @@ function buildConsumerBank(xFeed, columns, onToggleBreaker) {
         evalFn: () => state.nodes.w110,
         colorFn: dcColor
       });
-      addMCB(top.id, x, yTopMcb, top.qf, top.wire, top.name, top.dwg, 'vertical', 'top', onToggleBreaker);
+      addMCB(top.id, x, yTopMcb, top.qf, top.wire, top.name, '', 'vertical', 'top', onToggleBreaker);
       addWire([[x, yTopMcb - 18], [x, 342]], {
         evalFn: () => state.nodes.w110 && state.breakers[top.id],
         colorFn: dcBranchColor
@@ -188,7 +188,7 @@ function buildConsumerBank(xFeed, columns, onToggleBreaker) {
         colorFn: dcColor
       });
       const mcbOrient = bot.doublePole ? { doublePole: true, poleDx: 22, gndWire: bot.gndWire } : 'vertical';
-      addMCB(bot.id, x, yBotMcb, bot.qf, bot.wire, bot.name, bot.dwg, mcbOrient, 'bottom', onToggleBreaker);
+      addMCB(bot.id, x, yBotMcb, bot.qf, bot.wire, bot.name, '', mcbOrient, 'bottom', onToggleBreaker);
       addWire([[x, yBotMcb + 18], [x, 588]], {
         evalFn: () => state.nodes.w110 && state.breakers[bot.id],
         colorFn: dcBranchColor
@@ -560,7 +560,7 @@ function buildCoreSystem(cfg, compLayer, onToggleBreaker) {
   addWire([[xColPower, yAcmCtrlTap], [xColAcmCtrl, yAcmCtrlTap], [xColAcmCtrl, 482]], {
     evalFn: () => state.nodes.w110, colorFn: dcColor
   });
-  addMCB(qfAcm, xColAcmCtrl, 500, qfAcm, '', `${acmLabel} PWR`, 'DWG.43', 'vertical', 'right', onToggleBreaker);
+  addMCB(qfAcm, xColAcmCtrl, 500, qfAcm, '', `${acmLabel} PWR`, '', 'vertical', 'right', onToggleBreaker);
 
   addWire([[xColAcmCtrl, 518], [xColAcmCtrl, yAcmMid], [xColPower + acmHalfW, yAcmMid]], {
     evalFn: () => state.nodes[w124Key], colorFn: dcColor
