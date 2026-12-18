@@ -264,7 +264,7 @@ function buildCoreSystem(cfg, compLayer, onToggleBreaker) {
     addContact('KC1_aux_pb01', xColAux, 770, 'KC1', 'NO', 'vertical', false);
 
     addWire([[xColAux, 788], [xColAux, 1152], [xColAux + 55, 1152]], {
-      evalFn: () => state.nodes.wPB01, colorFn: () => '#22d3ee'
+      evalFn: () => state.nodes.wPB01, colorFn: dcColor
     });
     el('text', { x: xColAux + 10, y: 1145, fill: '#22d3ee', 'font-family': 'ui-monospace, monospace', 'font-size': 10.5, 'font-weight': '700' }, compLayer).textContent = 'PB01';
 
