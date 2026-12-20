@@ -4,9 +4,12 @@
 import { schematicVisuals } from '../schematic/registry.js';
 
 const STORAGE_KEY = 'dkz11a_custom_labels_v1';
+const POS_STORAGE_KEY = 'dkz11a_custom_label_positions_v1';
 
 let editMode = false;
+let moveMode = false;
 let activeLabelEl = null;
+let dragState = null;
 const labelRegistry = new Map(); // key -> SVGTextElement
 
 function getDynamicTextNodes() {
@@ -25,9 +28,9 @@ function getDynamicTextNodes() {
   return dyn;
 }
 
-export function loadEmbeddedLabels() {
+function readJsonScript(id) {
   try {
-    const tag = document.getElementById('embedded-custom-labels');
+    const tag = document.getElementById(id);
     if (!tag || !tag.textContent) return {};
     const parsed = JSON.parse(tag.textContent);
     return parsed && typeof parsed === 'object' ? parsed : {};
@@ -36,9 +39,9 @@ export function loadEmbeddedLabels() {
   }
 }
 
-export function loadSavedLabels() {
+function readLocalJson(key) {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(key);
     if (!raw) return {};
     const parsed = JSON.parse(raw);
     return parsed && typeof parsed === 'object' ? parsed : {};
@@ -47,16 +50,37 @@ export function loadSavedLabels() {
   }
 }
 
-export function persistLabels(mapObj) {
+function writeLocalJson(key, mapObj) {
   try {
     if (Object.keys(mapObj).length === 0) {
-      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(key);
     } else {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(mapObj));
+      localStorage.setItem(key, JSON.stringify(mapObj));
     }
     return true;
   } catch {
     return false;
+  }
+}
+
+export function loadEmbeddedLabels() { return readJsonScript('embedded-custom-labels'); }
+export function loadEmbeddedPositions() { return readJsonScript('embedded-custom-label-positions'); }
+export function loadSavedLabels() { return readLocalJson(STORAGE_KEY); }
+export function loadSavedPositions() { return readLocalJson(POS_STORAGE_KEY); }
+export function persistLabels(mapObj) { return writeLocalJson(STORAGE_KEY, mapObj); }
+export function persistPositions(mapObj) { return writeLocalJson(POS_STORAGE_KEY, mapObj); }
+
+function applyLabelPosition(node, dx, dy) {
+  const rx = Math.round(dx * 10) / 10;
+  const ry = Math.round(dy * 10) / 10;
+  if (rx === 0 && ry === 0) {
+    node.removeAttribute('transform');
+    delete node.dataset.dx;
+    delete node.dataset.dy;
+  } else {
+    node.setAttribute('transform', `translate(${rx}, ${ry})`);
+    node.dataset.dx = String(rx);
+    node.dataset.dy = String(ry);
   }
 }
 
@@ -72,6 +96,18 @@ function collectCurrentOverrides() {
   return overrides;
 }
 
+function collectCurrentPositions() {
+  const positions = {};
+  labelRegistry.forEach((node, key) => {
+    const dx = parseFloat(node.dataset.dx || '0') || 0;
+    const dy = parseFloat(node.dataset.dy || '0') || 0;
+    if (dx !== 0 || dy !== 0) {
+      positions[key] = [dx, dy];
+    }
+  });
+  return positions;
+}
+
 function showStatusFlash(msg) {
   const saveBtn = document.getElementById('cam-save-labels-btn');
   if (!saveBtn) return;
@@ -84,18 +120,32 @@ function showStatusFlash(msg) {
 }
 
 export function saveAllLabels() {
-  const overrides = collectCurrentOverrides();
-  const ok = persistLabels(overrides);
-  showStatusFlash(ok ? '✓ Saved' : '⚠ Error');
+  const ok1 = persistLabels(collectCurrentOverrides());
+  const ok2 = persistPositions(collectCurrentPositions());
+  showStatusFlash((ok1 && ok2) ? '✓ Saved' : '⚠ Error');
+}
+
+function setEmbeddedJson(docClone, id, obj) {
+  let tag = docClone.querySelector(`#${id}`);
+  if (!tag) {
+    tag = document.createElement('script');
+    tag.id = id;
+    tag.type = 'application/json';
+    const head = docClone.querySelector('head');
+    if (head) head.appendChild(tag);
+  }
+  tag.textContent = JSON.stringify(obj).replace(/<\//g, '<\\/');
 }
 
 export function downloadEditedHtml() {
   const overrides = collectCurrentOverrides();
+  const positions = collectCurrentPositions();
   persistLabels(overrides);
+  persistPositions(positions);
 
   const docClone = document.documentElement.cloneNode(true);
   const bodyClone = docClone.querySelector('body');
-  if (bodyClone) bodyClone.classList.remove('label-edit-mode');
+  if (bodyClone) bodyClone.classList.remove('label-edit-mode', 'label-move-mode');
 
   // Reset transient edit UI state in cloned DOM
   const pop = docClone.querySelector('#label-editor-popover');
@@ -104,6 +154,11 @@ export function downloadEditedHtml() {
   if (editBtn) {
     editBtn.classList.remove('active');
     editBtn.textContent = '✏️ Edit Labels';
+  }
+  const moveBtn = docClone.querySelector('#cam-move-labels-btn');
+  if (moveBtn) {
+    moveBtn.classList.remove('active');
+    moveBtn.textContent = '✥ Edit Positions';
   }
   ['#cam-save-labels-btn', '#cam-download-html-btn', '#cam-reset-labels-btn'].forEach(sel => {
     const el = docClone.querySelector(sel);
@@ -121,19 +176,15 @@ export function downloadEditedHtml() {
     t.textContent = t.getAttribute('data-default-text') || '';
     t.removeAttribute('data-label-key');
     t.removeAttribute('data-default-text');
-    t.classList.remove('editable-label', 'label-customized', 'label-editing-active');
+    t.removeAttribute('data-dx');
+    t.removeAttribute('data-dy');
+    t.removeAttribute('transform');
+    t.classList.remove('editable-label', 'label-customized', 'label-editing-active', 'label-dragging-active');
   });
 
-  // Embed current custom label overrides as portable JSON inside the HTML
-  let jsonTag = docClone.querySelector('#embedded-custom-labels');
-  if (!jsonTag) {
-    jsonTag = document.createElement('script');
-    jsonTag.id = 'embedded-custom-labels';
-    jsonTag.type = 'application/json';
-    const head = docClone.querySelector('head');
-    if (head) head.appendChild(jsonTag);
-  }
-  jsonTag.textContent = JSON.stringify(overrides).replace(/<\//g, '<\\/');
+  // Embed current custom label texts & positions as portable JSON inside the HTML
+  setEmbeddedJson(docClone, 'embedded-custom-labels', overrides);
+  setEmbeddedJson(docClone, 'embedded-custom-label-positions', positions);
 
   const htmlText = `<!DOCTYPE html>\n${docClone.outerHTML}`;
   const blob = new Blob([htmlText], { type: 'text/html;charset=utf-8' });
@@ -152,8 +203,10 @@ export function resetAllLabels() {
   labelRegistry.forEach((node) => {
     node.textContent = node.dataset.defaultText || '';
     node.classList.remove('label-customized');
+    applyLabelPosition(node, 0, 0);
   });
   persistLabels({});
+  persistPositions({});
   closePopover();
   showStatusFlash('↺ Reset');
 }
@@ -183,6 +236,7 @@ function resetSingleLabel() {
   const def = activeLabelEl.dataset.defaultText || '';
   activeLabelEl.textContent = def;
   activeLabelEl.classList.remove('label-customized');
+  applyLabelPosition(activeLabelEl, 0, 0);
   saveAllLabels();
   closePopover();
 }
@@ -219,24 +273,88 @@ function openPopoverFor(textEl) {
   input.select();
 }
 
-export function toggleLabelEditMode(forceVal) {
-  editMode = typeof forceVal === 'boolean' ? forceVal : !editMode;
-  document.body.classList.toggle('label-edit-mode', editMode);
-
-  const btn = document.getElementById('cam-edit-labels-btn');
+function syncToolbarButtons() {
+  const editBtn = document.getElementById('cam-edit-labels-btn');
+  const moveBtn = document.getElementById('cam-move-labels-btn');
   const saveBtn = document.getElementById('cam-save-labels-btn');
   const dlBtn = document.getElementById('cam-download-html-btn');
   const resetBtn = document.getElementById('cam-reset-labels-btn');
+  const anyActive = editMode || moveMode;
 
-  if (btn) {
-    btn.classList.toggle('active', editMode);
-    btn.textContent = editMode ? '✏️ Editing Labels' : '✏️ Edit Labels';
+  document.body.classList.toggle('label-edit-mode', editMode);
+  document.body.classList.toggle('label-move-mode', moveMode);
+
+  if (editBtn) {
+    editBtn.classList.toggle('active', editMode);
+    editBtn.textContent = editMode ? '✏️ Editing Labels' : '✏️ Edit Labels';
   }
-  if (saveBtn) saveBtn.classList.toggle('hidden', !editMode);
-  if (dlBtn) dlBtn.classList.toggle('hidden', !editMode);
-  if (resetBtn) resetBtn.classList.toggle('hidden', !editMode);
+  if (moveBtn) {
+    moveBtn.classList.toggle('active', moveMode);
+    moveBtn.textContent = moveMode ? '✥ Moving Labels' : '✥ Edit Positions';
+  }
+  if (saveBtn) saveBtn.classList.toggle('hidden', !anyActive);
+  if (dlBtn) dlBtn.classList.toggle('hidden', !anyActive);
+  if (resetBtn) resetBtn.classList.toggle('hidden', !anyActive);
+}
 
+export function toggleLabelEditMode(forceVal) {
+  editMode = typeof forceVal === 'boolean' ? forceVal : !editMode;
+  if (editMode) moveMode = false;
   if (!editMode) closePopover();
+  syncToolbarButtons();
+}
+
+export function toggleLabelMoveMode(forceVal) {
+  moveMode = typeof forceVal === 'boolean' ? forceVal : !moveMode;
+  if (moveMode) {
+    editMode = false;
+    closePopover();
+  }
+  syncToolbarButtons();
+}
+
+function clientToParentLocal(svg, textEl, clientX, clientY) {
+  const parent = textEl.parentNode;
+  if (!svg || !parent || typeof parent.getScreenCTM !== 'function') return null;
+  const ctm = parent.getScreenCTM();
+  if (!ctm) return null;
+  const pt = svg.createSVGPoint();
+  pt.x = clientX;
+  pt.y = clientY;
+  return pt.matrixTransform(ctm.inverse());
+}
+
+function startLabelDrag(textEl, clientX, clientY) {
+  const svg = document.getElementById('schematic-svg');
+  const startLocal = clientToParentLocal(svg, textEl, clientX, clientY);
+  if (!startLocal) return;
+  dragState = {
+    svg,
+    node: textEl,
+    startLocal,
+    startDx: parseFloat(textEl.dataset.dx || '0') || 0,
+    startDy: parseFloat(textEl.dataset.dy || '0') || 0,
+    moved: false
+  };
+  textEl.classList.add('label-dragging-active');
+}
+
+function moveLabelDrag(clientX, clientY) {
+  if (!dragState) return;
+  const curLocal = clientToParentLocal(dragState.svg, dragState.node, clientX, clientY);
+  if (!curLocal) return;
+  const dx = dragState.startDx + (curLocal.x - dragState.startLocal.x);
+  const dy = dragState.startDy + (curLocal.y - dragState.startLocal.y);
+  applyLabelPosition(dragState.node, dx, dy);
+  dragState.moved = true;
+}
+
+function endLabelDrag() {
+  if (!dragState) return;
+  dragState.node.classList.remove('label-dragging-active');
+  const didMove = dragState.moved;
+  dragState = null;
+  if (didMove) saveAllLabels();
 }
 
 export function initLabelEditor() {
@@ -246,6 +364,7 @@ export function initLabelEditor() {
   labelRegistry.clear();
   const dynamicNodes = getDynamicTextNodes();
   const saved = { ...loadEmbeddedLabels(), ...loadSavedLabels() };
+  const savedPos = { ...loadEmbeddedPositions(), ...loadSavedPositions() };
 
   const textNodes = world.querySelectorAll('text');
   let idx = 0;
@@ -264,20 +383,63 @@ export function initLabelEditor() {
         node.classList.add('label-customized');
       }
     }
+    if (Array.isArray(savedPos[key]) && savedPos[key].length === 2) {
+      applyLabelPosition(node, Number(savedPos[key][0]) || 0, Number(savedPos[key][1]) || 0);
+    }
   });
 
-  // Capture-phase click intercepts label clicks in Edit Mode before MCB/button handlers
+  // Capture-phase click intercepts label clicks in Edit or Move Mode before MCB/button handlers
   world.addEventListener('click', (e) => {
-    if (!editMode) return;
+    if (!editMode && !moveMode) return;
     const target = e.target && e.target.closest ? e.target.closest('text.editable-label') : null;
     if (!target) return;
     e.stopPropagation();
     e.preventDefault();
-    openPopoverFor(target);
+    if (editMode) openPopoverFor(target);
   }, true);
 
-  // Double-click any editable label to edit even outside Edit Mode
+  // Drag-and-drop label positioning in Move Mode (mouse & touch)
+  world.addEventListener('mousedown', (e) => {
+    if (!moveMode || e.button !== 0) return;
+    const target = e.target && e.target.closest ? e.target.closest('text.editable-label') : null;
+    if (!target) return;
+    e.stopPropagation();
+    e.preventDefault();
+    startLabelDrag(target, e.clientX, e.clientY);
+  }, true);
+
+  window.addEventListener('mousemove', (e) => {
+    if (!dragState) return;
+    e.preventDefault();
+    moveLabelDrag(e.clientX, e.clientY);
+  });
+
+  window.addEventListener('mouseup', () => {
+    if (dragState) endLabelDrag();
+  });
+
+  world.addEventListener('touchstart', (e) => {
+    if (!moveMode || e.touches.length !== 1) return;
+    const target = e.target && e.target.closest ? e.target.closest('text.editable-label') : null;
+    if (!target) return;
+    e.stopPropagation();
+    e.preventDefault();
+    startLabelDrag(target, e.touches[0].clientX, e.touches[0].clientY);
+  }, { capture: true, passive: false });
+
+  window.addEventListener('touchmove', (e) => {
+    if (!dragState || e.touches.length !== 1) return;
+    e.preventDefault();
+    moveLabelDrag(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: false });
+
+  window.addEventListener('touchend', () => {
+    if (dragState) endLabelDrag();
+  });
+
+  // Double-click any editable label to edit text even outside Edit Mode
   world.addEventListener('dblclick', (e) => {
+    if (moveMode) return;
     const target = e.target && e.target.closest ? e.target.closest('text.editable-label') : null;
     if (!target) return;
     e.stopPropagation();
@@ -288,6 +450,9 @@ export function initLabelEditor() {
   // Wire toolbar buttons
   const editBtn = document.getElementById('cam-edit-labels-btn');
   if (editBtn) editBtn.addEventListener('click', () => toggleLabelEditMode());
+
+  const moveBtn = document.getElementById('cam-move-labels-btn');
+  if (moveBtn) moveBtn.addEventListener('click', () => toggleLabelMoveMode());
 
   const saveBtn = document.getElementById('cam-save-labels-btn');
   if (saveBtn) {
