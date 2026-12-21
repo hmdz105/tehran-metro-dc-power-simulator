@@ -168,3 +168,130 @@ test('Circuit breaker trips affect PVL1 (QF5), DCCP1 (QF17), and Bus 121 (QF1/QF
   steps[0].apply(STEP_RELAY_DELAY);
   assert.equal(state.nodes.w121, false);
 });
+
+test('Relay coil faults prevent coil energization and cascade cleanly in Step & Live modes', () => {
+  // 1. KC1 coil fault in Step mode: System 1 stays dead, System 2 still feeds Bus 110
+  resetState();
+  state.mode = 'step';
+  state.relayFaults.KC1.coilFault = true;
+
+  steps[5].apply(STEP_RELAY_DELAY);
+  assert.equal(state.coils.KC1, false);
+  assert.equal(state.contactStates.KC1, false);
+  assert.equal(state.nodes.w106, false);
+  assert.equal(state.nodes.w106a, false);
+  assert.equal(state.nodes.wPB01, false);
+  assert.equal(state.coils.KC3, false);
+  assert.equal(state.coils.KM1, false);
+  assert.equal(state.contactStates.KM1, false);
+  assert.equal(state.acm1ChargingGB1, false);
+  // System 2 remains operational
+  assert.equal(state.contactStates.KM2, true);
+  assert.equal(state.nodes.w110, true);
+  assert.equal(state.acm2Running, true);
+  assert.equal(state.acm2ChargingGB2, true);
+
+  // 2. KC5 coil fault in Step 7-9: FBT cannot open KC5 NC -> System 1 stays latched & powered, System 2 shuts down
+  resetState();
+  state.mode = 'step';
+  state.relayFaults.KC5.coilFault = true;
+  state.currentStep = 8;
+  state.stepTimerElapsed = 30.0;
+  state.stepPostTimerElapsed = STEP_RELAY_DELAY;
+  steps[8].apply();
+  assert.equal(state.coils.KC5, false);
+  assert.equal(state.contactStates.KC5, false); // NC stayed closed
+  assert.equal(state.nodes.w106a, true);
+  assert.equal(state.contactStates.KC1, true);
+  assert.equal(state.nodes.wPB01, true);
+  assert.equal(state.dx89ShutdownRequested, false);
+  assert.equal(state.contactStates.KM1, true);
+  assert.equal(state.contactStates.KM2, false); // System 2 shut down normally
+  assert.equal(state.nodes.w110, true);
+  assert.equal(state.pvl1Voltage, 114.5);
+});
+
+test('Relay contactor stuck faults freeze contact position despite coil commands in Live mode', () => {
+  // 1. KM1 stuck OPEN during startup: KM1 coil energizes, but KM1 contact stays open (no 103a / no GB1 charge)
+  resetState();
+  state.mode = 'live';
+  state.relayFaults.KM1.contactFault = true;
+  state.relayFaults.KM1.contactStuckState = false;
+
+  state.sbtPressed = true;
+  runLiveSeconds(1.5);
+  state.sbtPressed = false;
+  runLiveSeconds(3.5);
+
+  assert.equal(state.coils.KM1, true);
+  assert.equal(state.contactStates.KM1, false);
+  assert.equal(state.nodes.w103a, false);
+  assert.equal(state.acm1ChargingGB1, false);
+  assert.equal(state.contactStates.KM2, true);
+  assert.equal(state.nodes.w110, true);
+
+  // 2. KM1 stuck CLOSED during shutdown: KM1 coil drops after 30s, but KM1 stays closed keeping Bus 110 at 110V
+  resetState();
+  state.mode = 'live';
+  state.sbtPressed = true;
+  runLiveSeconds(1.5);
+  state.sbtPressed = false;
+  runLiveSeconds(3.5);
+  assert.equal(state.contactStates.KM1, true);
+
+  // Jam KM1 closed, then press FBT and run full shutdown
+  state.relayFaults.KM1.contactFault = true;
+  state.relayFaults.KM1.contactStuckState = true;
+  state.fbtPressed = true;
+  runLiveSeconds(2.5);
+  state.fbtPressed = false;
+  runLiveSeconds(35.0);
+
+  assert.equal(state.coils.KM1, false);
+  assert.equal(state.contactStates.KM1, true);
+  assert.equal(state.contactStates.KM2, false);
+  assert.equal(state.nodes.w103a, true);
+  assert.equal(state.nodes.w110, true);
+  assert.equal(state.pvl1Voltage, 110.0);
+});
+
+test('Timed contact (KC3) stuck closed & NC contact (KC5) stuck open alter downstream logic', () => {
+  // 1. KC3 stuck CLOSED after shutdown keeps w107 and KM1 energized past 30s
+  resetState();
+  state.mode = 'live';
+  state.sbtPressed = true;
+  runLiveSeconds(1.5);
+  state.sbtPressed = false;
+  runLiveSeconds(3.5);
+
+  state.relayFaults.KC3.contactFault = true;
+  state.relayFaults.KC3.contactStuckState = true;
+  state.fbtPressed = true;
+  runLiveSeconds(2.5);
+  state.fbtPressed = false;
+  runLiveSeconds(35.0);
+
+  assert.equal(state.coils.KC3, false);
+  assert.equal(state.kc3Timer, 0);
+  assert.equal(state.nodes.w107, true);
+  assert.equal(state.coils.KM1, true);
+  assert.equal(state.contactStates.KM1, true);
+  assert.equal(state.contactStates.KM2, false);
+
+  // 2. KC5 NC stuck OPEN blocks 106a and prevents KC1 self-latching in Live mode
+  resetState();
+  state.mode = 'live';
+  state.relayFaults.KC5.contactFault = true;
+  state.relayFaults.KC5.contactStuckState = true; // actuated = NC open
+
+  state.sbtPressed = true;
+  runLiveSeconds(1.5);
+  state.sbtPressed = false;
+  runLiveSeconds(2.0);
+
+  assert.equal(state.nodes.w106a, false);
+  assert.equal(state.coils.KC1, false);
+  assert.equal(state.contactStates.KC1, false);
+  assert.equal(state.coils.KC3, false);
+  assert.equal(state.coils.KC2, true); // System 2 still latches
+});

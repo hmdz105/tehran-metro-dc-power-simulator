@@ -9,9 +9,12 @@ import { initLabelEditor } from './ui/labelEditor.js';
 import {
   populateStepSelector,
   buildMcbControlGrid,
+  buildRelayFaultGrid,
   bindUIEvents,
   goToStep,
   toggleBreaker,
+  toggleCoilFault,
+  toggleContactFault,
   pressSBT,
   releaseSBT,
   pressFBT,
@@ -32,6 +35,8 @@ function initApp() {
   populateStepSelector();
   buildSchematic({
     onToggleBreaker: toggleBreaker,
+    onToggleCoilFault: toggleCoilFault,
+    onToggleContactFault: toggleContactFault,
     onPressSBT: pressSBT,
     onReleaseSBT: releaseSBT,
     onPressFBT: pressFBT,
@@ -39,6 +44,7 @@ function initApp() {
   });
   initLabelEditor();
   buildMcbControlGrid();
+  buildRelayFaultGrid();
   setupPanZoom();
   bindUIEvents();
   syncAutoFocusUI();

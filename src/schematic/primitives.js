@@ -245,14 +245,23 @@ export function addDiode(id, x, y, label, dir = 'up', labelPos = 'auto') {
   schematicVisuals.diodeVisuals[id] = { body, cathode };
 }
 
-export function addContact(id, x, y, relayLabel, type = 'NO', orientation = 'vertical', isTimed = false) {
+export function addContact(id, x, y, relayLabel, type = 'NO', orientation = 'vertical', isTimed = false, onToggleContactFault = null) {
   const compLayer = document.getElementById('layer-components');
-  const g = el('g', { transform: `translate(${x}, ${y})` }, compLayer);
+  const g = el('g', { class: onToggleContactFault ? 'interactive-relay' : '', transform: `translate(${x}, ${y})` }, compLayer);
 
   const aura = el('rect', {
     x: -22, y: -24, width: 44, height: 48, rx: 8,
     fill: 'transparent', stroke: 'transparent', 'stroke-width': 2, opacity: 0
   }, g);
+
+  if (onToggleContactFault) {
+    el('rect', { x: -22, y: -24, width: 44, height: 48, rx: 8, fill: 'transparent', class: 'relay-hit' }, g);
+    g.addEventListener('click', (e) => {
+      if (document.body.classList.contains('label-edit-mode') || document.body.classList.contains('label-move-mode')) return;
+      e.stopPropagation();
+      onToggleContactFault(relayLabel);
+    });
+  }
 
   if (orientation === 'horizontal') {
     el('circle', { cx: -18, cy: 0, r: 2.8, fill: '#cbd5e1' }, g);
@@ -269,7 +278,13 @@ export function addContact(id, x, y, relayLabel, type = 'NO', orientation = 'ver
       'font-family': 'ui-monospace, monospace', 'font-size': 10.5, 'font-weight': '700'
     }, g);
     labelEl.textContent = relayLabel;
-    schematicVisuals.contactVisuals[id] = { blade, labelEl, aura, type, orientation: 'horizontal', isTimed };
+    const faultBadge = el('text', {
+      x: 0, y: 17, 'text-anchor': 'middle', fill: '#fb923c',
+      'font-family': 'ui-monospace, monospace', 'font-size': 8.2, 'font-weight': '800',
+      visibility: 'hidden'
+    }, g);
+    faultBadge.textContent = 'STUCK';
+    schematicVisuals.contactVisuals[id] = { blade, labelEl, aura, faultBadge, type, orientation: 'horizontal', isTimed };
     return;
   }
 
@@ -308,12 +323,28 @@ export function addContact(id, x, y, relayLabel, type = 'NO', orientation = 'ver
     timerTxt.textContent = '30.0s';
   }
 
-  schematicVisuals.contactVisuals[id] = { blade, labelEl, aura, timerTxt, type, orientation: 'vertical', isTimed };
+  const faultBadge = el('text', {
+    x: 16, y: isTimed ? 28 : 16, 'text-anchor': 'start', fill: '#fb923c',
+    'font-family': 'ui-monospace, monospace', 'font-size': 8.2, 'font-weight': '800',
+    visibility: 'hidden'
+  }, g);
+  faultBadge.textContent = 'STUCK';
+
+  schematicVisuals.contactVisuals[id] = { blade, labelEl, aura, timerTxt, faultBadge, type, orientation: 'vertical', isTimed };
 }
 
-export function addCoil(id, x, y, label, sub = '') {
+export function addCoil(id, x, y, label, sub = '', onToggleCoilFault = null) {
   const compLayer = document.getElementById('layer-components');
-  const g = el('g', { transform: `translate(${x}, ${y})` }, compLayer);
+  const g = el('g', { class: onToggleCoilFault ? 'interactive-relay' : '', transform: `translate(${x}, ${y})` }, compLayer);
+
+  if (onToggleCoilFault) {
+    el('rect', { x: -26, y: -19, width: 52, height: 38, rx: 6, fill: 'transparent', class: 'relay-hit' }, g);
+    g.addEventListener('click', (e) => {
+      if (document.body.classList.contains('label-edit-mode') || document.body.classList.contains('label-move-mode')) return;
+      e.stopPropagation();
+      onToggleCoilFault(id);
+    });
+  }
 
   const box = el('rect', {
     x: -22, y: -15, width: 44, height: 30, rx: 5,
@@ -332,5 +363,12 @@ export function addCoil(id, x, y, label, sub = '') {
     }, g).textContent = sub;
   }
 
-  schematicVisuals.coilVisuals[id] = { box, txt };
+  const faultBadge = el('text', {
+    x: 0, y: 25, 'text-anchor': 'middle', fill: '#f87171',
+    'font-family': 'ui-monospace, monospace', 'font-size': 8.2, 'font-weight': '800',
+    visibility: 'hidden'
+  }, g);
+  faultBadge.textContent = 'COIL FAULT';
+
+  schematicVisuals.coilVisuals[id] = { box, txt, faultBadge };
 }

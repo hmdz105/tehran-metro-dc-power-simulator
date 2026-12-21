@@ -211,7 +211,7 @@ function buildConsumerBank(xFeed, columns, onToggleBreaker) {
   });
 }
 
-function buildCoreSystem(cfg, compLayer, onToggleBreaker) {
+function buildCoreSystem(cfg, compLayer, onToggleBreaker, onToggleCoilFault, onToggleContactFault) {
   const {
     baseX, batLabel, acmLabel,
     qfMain, qfStandby, qfAcm,
@@ -261,7 +261,7 @@ function buildCoreSystem(cfg, compLayer, onToggleBreaker) {
     addArcBridge(xColAux, BUS_Y[122], '#f59e0b');
     addArcBridge(xColAux, BUS_Y[123], '#f59e0b');
 
-    addContact('KC1_aux_pb01', xColAux, 770, 'KC1', 'NO', 'vertical', false);
+    addContact('KC1_aux_pb01', xColAux, 770, 'KC1', 'NO', 'vertical', false, onToggleContactFault);
 
     addWire([[xColAux, 788], [xColAux, 1152], [xColAux + 55, 1152]], {
       evalFn: () => state.nodes.wPB01, colorFn: dcColor
@@ -301,14 +301,14 @@ function buildCoreSystem(cfg, compLayer, onToggleBreaker) {
   addArcBridge(xColLatch, BUS_Y[122], '#f59e0b');
   addArcBridge(xColLatch, BUS_Y[123], '#f59e0b');
 
-  addContact(kc1Id + '_latch', xColLatch, 540, kc1Id, 'NO', 'vertical', false);
+  addContact(kc1Id + '_latch', xColLatch, 540, kc1Id, 'NO', 'vertical', false, onToggleContactFault);
 
   addWire([[xColLatch, 558], [xColLatch, 622]], {
     evalFn: () => state.nodes[w106Key], colorFn: dcColor
   });
   el('text', { x: xColLatch - 10, y: 595, 'text-anchor': 'end', fill: '#f59e0b', 'font-family': 'ui-monospace, monospace', 'font-size': 10.5 }, compLayer).textContent = w106Num;
 
-  addContact(kc5Id + '_nc', xColLatch, 640, kc5Id, 'NC', 'vertical', false);
+  addContact(kc5Id + '_nc', xColLatch, 640, kc5Id, 'NC', 'vertical', false, onToggleContactFault);
 
   const yNode106a = 740;
   addWire([[xColLatch, 658], [xColLatch, yNode106a]], {
@@ -319,7 +319,7 @@ function buildCoreSystem(cfg, compLayer, onToggleBreaker) {
   addWire([[xColLatch, yNode106a], [xColLatch, yCoilTop]], {
     evalFn: () => state.nodes[w106aKey], colorFn: dcColor
   });
-  addCoil(kc3Id, xColLatch, yCoilCenter, kc3Id, 'OFF-DELAY');
+  addCoil(kc3Id, xColLatch, yCoilCenter, kc3Id, 'OFF-DELAY', onToggleCoilFault);
 
   // Parallel flyback diode VDB7 / VDB8
   const xDiodeKc3 = xColLatch - 36;
@@ -351,9 +351,9 @@ function buildCoreSystem(cfg, compLayer, onToggleBreaker) {
   addArcBridge(xColKc1, BUS_Y[123], '#fbbf24');
 
   addWire([[xColKc1, yNode106a], [xColKc1, yCoilTop]], {
-    evalFn: () => state.coils[kc1Id], colorFn: dcColor
+    evalFn: () => state.nodes.w122 || state.nodes[w106aKey], colorFn: dcColor
   });
-  addCoil(kc1Id, xColKc1, yCoilCenter, kc1Id);
+  addCoil(kc1Id, xColKc1, yCoilCenter, kc1Id, '', onToggleCoilFault);
 
   const xDiodeKc1 = xColKc1 + 36;
   addWire([[xColKc1, yCoilTop - 16], [xDiodeKc1, yCoilTop - 16], [xDiodeKc1, yCoilCenter - 8]], {
@@ -374,14 +374,14 @@ function buildCoreSystem(cfg, compLayer, onToggleBreaker) {
   addArcBridge(xColKm, BUS_Y[122], '#f59e0b');
   addArcBridge(xColKm, BUS_Y[123], '#f59e0b');
 
-  addContact(kc3Id + '_timed', xColKm, 640, kc3Id, 'NO', 'vertical', true);
+  addContact(kc3Id + '_timed', xColKm, 640, kc3Id, 'NO', 'vertical', true, onToggleContactFault);
 
   addWire([[xColKm, 658], [xColKm, yCoilTop]], {
     evalFn: () => state.nodes[w107Key], colorFn: dcColor
   });
   el('text', { x: xColKm - 10, y: 745, 'text-anchor': 'end', fill: '#f59e0b', 'font-family': 'ui-monospace, monospace', 'font-size': 10.5 }, compLayer).textContent = w107Num;
 
-  addCoil(kmId, xColKm, yCoilCenter, kmId);
+  addCoil(kmId, xColKm, yCoilCenter, kmId, '', onToggleCoilFault);
 
   const xDiodeKm = xColKm + 36;
   addWire([[xColKm, yCoilTop - 16], [xDiodeKm, yCoilTop - 16], [xDiodeKm, yCoilCenter - 8]], {
@@ -399,7 +399,7 @@ function buildCoreSystem(cfg, compLayer, onToggleBreaker) {
   addWire([[xColKc5, BUS_Y[123]], [xColKc5, yCoilTop]], {
     junctionStart: true, evalFn: () => state.nodes.w123, colorFn: () => '#ef4444'
   });
-  addCoil(kc5Id, xColKc5, yCoilCenter, kc5Id);
+  addCoil(kc5Id, xColKc5, yCoilCenter, kc5Id, '', onToggleCoilFault);
 
   const xDiodeKc5 = xColKc5 + 36;
   addWire([[xColKc5, yCoilTop - 16], [xDiodeKc5, yCoilTop - 16], [xDiodeKc5, yCoilCenter - 8]], {
@@ -487,7 +487,7 @@ function buildCoreSystem(cfg, compLayer, onToggleBreaker) {
     reverseFn: () => state[acmChargeKey]
   });
 
-  addContact(kmId + '_main', xColPower, yKmMain, kmId, 'NO', 'vertical', false);
+  addContact(kmId + '_main', xColPower, yKmMain, kmId, 'NO', 'vertical', false, onToggleContactFault);
 
   // Wire 103a / 113a: KM1/KM2 -> ACM B+ (flows UP during battery start, REVERSES DOWNWARD when ACM charges battery!)
   addWire([[xColPower, yKmMain - 18], [xColPower, yAcmBot]], {
@@ -768,10 +768,10 @@ export function buildSchematic(callbacks) {
 
   // C. T1/T2 Core Systems: System 1 (GB1/ACM1) & System 2 (GB2/ACM2)
   schematicVisuals.sys1Cfg = createSys1Config();
-  buildCoreSystem(schematicVisuals.sys1Cfg, compLayer, callbacks.onToggleBreaker);
+  buildCoreSystem(schematicVisuals.sys1Cfg, compLayer, callbacks.onToggleBreaker, callbacks.onToggleCoilFault, callbacks.onToggleContactFault);
 
   schematicVisuals.sys2Cfg = createSys2Config();
-  buildCoreSystem(schematicVisuals.sys2Cfg, compLayer, callbacks.onToggleBreaker);
+  buildCoreSystem(schematicVisuals.sys2Cfg, compLayer, callbacks.onToggleBreaker, callbacks.onToggleCoilFault, callbacks.onToggleContactFault);
 
   // D. Mc1/Mc2 Driving Cab (SBT, FBT, PVL1, DCCP1 + 24VDC Loads) & 110VDC Bank
   buildDrivingCab(compLayer, sbtOutX, callbacks);

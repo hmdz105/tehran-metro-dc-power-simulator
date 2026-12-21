@@ -71,41 +71,56 @@ export function renderVisuals() {
     vis.badge.setAttribute('fill', closed ? '#e2e8f0' : '#fca5a5');
   }
 
-  // 3. Update Relay Coils + Momentary Red (ON) & Blue (OFF) Glow
+  // 3. Update Relay Coils + Momentary Red (ON) & Blue (OFF) Glow + Coil Faults
   for (const id of RELAY_IDS) {
     const vis = coilVisuals[id];
     if (!vis) continue;
     const on = !!state.coils[id];
     const glow = state.coilGlow[id];
+    const coilFault = !!(state.relayFaults && state.relayFaults[id] && state.relayFaults[id].coilFault);
 
-    if (glow && glow.type === 'on') {
-      vis.box.setAttribute('stroke', '#ef4444');
-      vis.box.setAttribute('fill', 'rgba(239, 68, 68, 0.28)');
-      vis.box.setAttribute('filter', 'url(#glow-red)');
-      vis.txt.setAttribute('fill', '#fecaca');
-    } else if (glow && glow.type === 'off') {
-      vis.box.setAttribute('stroke', '#3b82f6');
-      vis.box.setAttribute('fill', 'rgba(59, 130, 246, 0.28)');
-      vis.box.setAttribute('filter', 'url(#glow-blue)');
-      vis.txt.setAttribute('fill', '#bfdbfe');
-    } else {
+    if (coilFault) {
       vis.box.removeAttribute('filter');
-      vis.box.setAttribute('stroke', on ? '#f59e0b' : '#64748b');
-      vis.box.setAttribute('fill', on ? 'rgba(245, 158, 11, 0.18)' : '#0f172a');
-      vis.txt.setAttribute('fill', on ? '#fde68a' : '#e2e8f0');
+      vis.box.setAttribute('stroke', '#ef4444');
+      vis.box.setAttribute('stroke-dasharray', '4 2');
+      vis.box.setAttribute('fill', 'rgba(239, 68, 68, 0.22)');
+      vis.txt.setAttribute('fill', '#fca5a5');
+      if (vis.faultBadge) vis.faultBadge.setAttribute('visibility', 'visible');
+    } else {
+      vis.box.removeAttribute('stroke-dasharray');
+      if (vis.faultBadge) vis.faultBadge.setAttribute('visibility', 'hidden');
+      if (glow && glow.type === 'on') {
+        vis.box.setAttribute('stroke', '#ef4444');
+        vis.box.setAttribute('fill', 'rgba(239, 68, 68, 0.28)');
+        vis.box.setAttribute('filter', 'url(#glow-red)');
+        vis.txt.setAttribute('fill', '#fecaca');
+      } else if (glow && glow.type === 'off') {
+        vis.box.setAttribute('stroke', '#3b82f6');
+        vis.box.setAttribute('fill', 'rgba(59, 130, 246, 0.28)');
+        vis.box.setAttribute('filter', 'url(#glow-blue)');
+        vis.txt.setAttribute('fill', '#bfdbfe');
+      } else {
+        vis.box.removeAttribute('filter');
+        vis.box.setAttribute('stroke', on ? '#f59e0b' : '#64748b');
+        vis.box.setAttribute('fill', on ? 'rgba(245, 158, 11, 0.18)' : '#0f172a');
+        vis.txt.setAttribute('fill', on ? '#fde68a' : '#e2e8f0');
+      }
     }
   }
 
-  // 4. Update Relay Contactors + Delayed Red (ON) & Blue (OFF) Glow
+  // 4. Update Relay Contactors + Delayed Red (ON) & Blue (OFF) Glow + Stuck Faults
   const ct = state.contactStates;
+  const rf = state.relayFaults || {};
+  const kc3Stuck = rf.KC3 && rf.KC3.contactFault;
+  const kc4Stuck = rf.KC4 && rf.KC4.contactFault;
   const contactClosedMap = {
     KC1_latch: ct.KC1,
     KC1_aux_pb01: ct.KC1,
     KC2_latch: ct.KC2,
     KC5_nc: !ct.KC5,
     KC6_nc: !ct.KC6,
-    KC3_timed: ct.KC3 || (state.kc3Timer > 0),
-    KC4_timed: ct.KC4 || (state.kc4Timer > 0),
+    KC3_timed: kc3Stuck ? !!rf.KC3.contactStuckState : (ct.KC3 || (state.kc3Timer > 0)),
+    KC4_timed: kc4Stuck ? !!rf.KC4.contactStuckState : (ct.KC4 || (state.kc4Timer > 0)),
     KM1_main: ct.KM1,
     KM2_main: ct.KM2
   };
@@ -114,6 +129,7 @@ export function renderVisuals() {
     const isClosed = !!contactClosedMap[cid];
     const rId = CONTACT_TO_RELAY[cid];
     const glow = state.contactGlow[rId];
+    const contactFault = !!(rf[rId] && rf[rId].contactFault);
 
     if (vis.orientation === 'horizontal') {
       vis.blade.setAttribute('x2', isClosed ? '18' : '14');
@@ -136,25 +152,41 @@ export function renderVisuals() {
       }
     }
 
-    if (glow && glow.type === 'on') {
-      vis.blade.setAttribute('stroke', '#ef4444');
-      vis.blade.setAttribute('filter', 'url(#glow-red)');
-      vis.aura.setAttribute('fill', 'rgba(239, 68, 68, 0.25)');
-      vis.aura.setAttribute('stroke', '#f87171');
-      vis.aura.setAttribute('opacity', '1');
-      vis.labelEl.setAttribute('fill', '#fca5a5');
-    } else if (glow && glow.type === 'off') {
-      vis.blade.setAttribute('stroke', '#3b82f6');
-      vis.blade.setAttribute('filter', 'url(#glow-blue)');
-      vis.aura.setAttribute('fill', 'rgba(59, 130, 246, 0.25)');
-      vis.aura.setAttribute('stroke', '#60a5fa');
-      vis.aura.setAttribute('opacity', '1');
-      vis.labelEl.setAttribute('fill', '#93c5fd');
-    } else {
-      vis.blade.setAttribute('stroke', isClosed ? '#34d399' : '#94a3b8');
+    if (contactFault) {
+      vis.blade.setAttribute('stroke', '#f97316');
       vis.blade.removeAttribute('filter');
-      vis.aura.setAttribute('opacity', '0');
-      vis.labelEl.setAttribute('fill', isClosed ? '#6ee7b7' : '#cbd5e1');
+      vis.aura.setAttribute('fill', 'rgba(249, 115, 22, 0.16)');
+      vis.aura.setAttribute('stroke', '#f97316');
+      vis.aura.setAttribute('stroke-dasharray', '4 2');
+      vis.aura.setAttribute('opacity', '1');
+      vis.labelEl.setAttribute('fill', '#fdba74');
+      if (vis.faultBadge) {
+        vis.faultBadge.textContent = isClosed ? 'STUCK ON' : 'STUCK OFF';
+        vis.faultBadge.setAttribute('visibility', 'visible');
+      }
+    } else {
+      vis.aura.removeAttribute('stroke-dasharray');
+      if (vis.faultBadge) vis.faultBadge.setAttribute('visibility', 'hidden');
+      if (glow && glow.type === 'on') {
+        vis.blade.setAttribute('stroke', '#ef4444');
+        vis.blade.setAttribute('filter', 'url(#glow-red)');
+        vis.aura.setAttribute('fill', 'rgba(239, 68, 68, 0.25)');
+        vis.aura.setAttribute('stroke', '#f87171');
+        vis.aura.setAttribute('opacity', '1');
+        vis.labelEl.setAttribute('fill', '#fca5a5');
+      } else if (glow && glow.type === 'off') {
+        vis.blade.setAttribute('stroke', '#3b82f6');
+        vis.blade.setAttribute('filter', 'url(#glow-blue)');
+        vis.aura.setAttribute('fill', 'rgba(59, 130, 246, 0.25)');
+        vis.aura.setAttribute('stroke', '#60a5fa');
+        vis.aura.setAttribute('opacity', '1');
+        vis.labelEl.setAttribute('fill', '#93c5fd');
+      } else {
+        vis.blade.setAttribute('stroke', isClosed ? '#34d399' : '#94a3b8');
+        vis.blade.removeAttribute('filter');
+        vis.aura.setAttribute('opacity', '0');
+        vis.labelEl.setAttribute('fill', isClosed ? '#6ee7b7' : '#cbd5e1');
+      }
     }
   }
 

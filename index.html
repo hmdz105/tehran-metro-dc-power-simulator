@@ -331,6 +331,18 @@
             </div>
           </div>
 
+          <!-- Relay Fault Injection (Coil & Contactor) -->
+          <div class="card">
+            <div class="card-title">
+              <span>Relay Faults (Coil / Contactor)</span>
+              <button id="btn-clear-relay-faults" class="btn" style="padding:2px 7px;font-size:10px;display:none;">Clear All</button>
+            </div>
+            <div style="font-size:10.5px;color:#94a3b8;margin-bottom:7px;line-height:1.4;">
+              Click a relay coil/contact on the diagram or toggle below: <b>Coil</b> = open/unresponsive; <b>Contact</b> = stuck in current position.
+            </div>
+            <div id="relay-fault-grid" class="relay-fault-grid"></div>
+          </div>
+
           <!-- Key Miniature Circuit Breakers (MCBs) -->
           <div class="card">
             <div class="card-title">

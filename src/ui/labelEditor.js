@@ -14,8 +14,14 @@ const labelRegistry = new Map(); // key -> SVGTextElement
 
 function getDynamicTextNodes() {
   const dyn = new Set();
-  const { contactVisuals, sys1Cfg, sys2Cfg, pvlSvgVisual, dccpSvgVisual } = schematicVisuals;
-  Object.values(contactVisuals || {}).forEach(v => { if (v && v.timerTxt) dyn.add(v.timerTxt); });
+  const { contactVisuals, coilVisuals, sys1Cfg, sys2Cfg, pvlSvgVisual, dccpSvgVisual } = schematicVisuals;
+  Object.values(contactVisuals || {}).forEach(v => {
+    if (v && v.timerTxt) dyn.add(v.timerTxt);
+    if (v && v.faultBadge) dyn.add(v.faultBadge);
+  });
+  Object.values(coilVisuals || {}).forEach(v => {
+    if (v && v.faultBadge) dyn.add(v.faultBadge);
+  });
   [sys1Cfg, sys2Cfg].forEach(cfg => {
     if (!cfg) return;
     if (cfg.batChargeEl) dyn.add(cfg.batChargeEl);

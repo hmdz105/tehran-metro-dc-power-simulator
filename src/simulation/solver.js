@@ -2,7 +2,7 @@
 // SECTION 3: ELECTRICAL SOLVER ENGINE (STEP MODE & REAL-TIME LIVE MODE)
 // =========================================================================
 import { RELAY_IDS, STEP_RELAY_DELAY } from '../state/constants.js';
-import { state, updateRelayGlowEffects } from '../state/store.js';
+import { state, resolveCoilState, resolveContactState, updateRelayGlowEffects } from '../state/store.js';
 import { steps } from './steps.js';
 
 export function triggerFlybackIfDropped(prev, curr) {
@@ -40,6 +40,7 @@ export function evaluateCircuit(dt) {
   const b = state.breakers;
   const c = state.coils;
   const ct = state.contactStates;
+  const rf = state.relayFaults;
   const prevCoils = { ...c };
 
   // 1. Battery Standby Path (101/111 -> QF1/2 -> 102/112 -> QF3/4 -> 105/115 -> VDB9/10 -> Bus 121)
@@ -53,7 +54,11 @@ export function evaluateCircuit(dt) {
 
   // 2. Mechanical actuation delay (~1.0s) between each relay coil and its physical contactor
   RELAY_IDS.forEach(id => {
-    if (ct[id] !== c[id]) {
+    if (rf[id] && rf[id].contactFault) {
+      // Contactor is mechanically stuck in its faulted position; coil cannot move it
+      ct[id] = !!rf[id].contactStuckState;
+      state.contactPendingTimers[id] = 0;
+    } else if (ct[id] !== c[id]) {
       state.contactPendingTimers[id] += dt;
       if (state.contactPendingTimers[id] >= state.contactDelaySec) {
         ct[id] = c[id];
@@ -69,8 +74,8 @@ export function evaluateCircuit(dt) {
   const w123 = state.nodes.w110 && state.fbtPressed;
 
   // 4. Shutdown Coils KC5 & KC6
-  c.KC5 = w123;
-  c.KC6 = w123;
+  c.KC5 = resolveCoilState('KC5', w123);
+  c.KC6 = resolveCoilState('KC6', w123);
 
   // 5. Self-Latching Loops (121 -> KC1/KC2 NO -> 106/116 -> KC5/KC6 NC -> 106a/116a -> VDB11/12)
   const w106 = w121 && ct.KC1;
@@ -78,12 +83,12 @@ export function evaluateCircuit(dt) {
   const w106a = w106 && !ct.KC5;
   const w116a = w116 && !ct.KC6;
 
-  c.KC1 = w122 || w106a;
-  c.KC2 = w122 || w116a;
+  c.KC1 = resolveCoilState('KC1', w122 || w106a);
+  c.KC2 = resolveCoilState('KC2', w122 || w116a);
 
   // 6. Off-Delay Timers KC3 & KC4 (30s countdown once coils de-energize)
-  c.KC3 = w106a;
-  c.KC4 = w116a;
+  c.KC3 = resolveCoilState('KC3', w106a);
+  c.KC4 = resolveCoilState('KC4', w116a);
 
   if (c.KC3) {
     state.kc3Timer = 30.0;
@@ -97,14 +102,14 @@ export function evaluateCircuit(dt) {
     state.kc4Timer = Math.max(0, state.kc4Timer - dt * state.timeScale);
   }
 
-  const kc3ContactClosed = ct.KC3 || (state.kc3Timer > 0);
-  const kc4ContactClosed = ct.KC4 || (state.kc4Timer > 0);
+  const kc3ContactClosed = resolveContactState('KC3', ct.KC3 || (state.kc3Timer > 0));
+  const kc4ContactClosed = resolveContactState('KC4', ct.KC4 || (state.kc4Timer > 0));
 
   // 7. Main Contactor Coils KM1 & KM2 via Wires 107 & 117
   const w107 = w121 && kc3ContactClosed;
   const w117 = w121 && kc4ContactClosed;
-  c.KM1 = w107;
-  c.KM2 = w117;
+  c.KM1 = resolveCoilState('KM1', w107);
+  c.KM2 = resolveCoilState('KM2', w117);
 
   // 8. DX89 -> MVB -> VCU 5s Software Shutdown Sequence
   const wPB01 = w121 && ct.KC1;

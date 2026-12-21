@@ -1,7 +1,7 @@
 // =========================================================================
 // UI Controls, Step/Play Controller, Cab Buttons, Faults & Keyboard Bindings
 // =========================================================================
-import { STEP_RELAY_DELAY, MCB_QUICK_CONTROLS } from '../state/constants.js';
+import { RELAY_IDS, STEP_RELAY_DELAY, MCB_QUICK_CONTROLS } from '../state/constants.js';
 import { state, clearCircuitNodes, resetAllGlows, updateRelayGlowEffects } from '../state/store.js';
 import { steps } from '../simulation/steps.js';
 import { triggerFlybackIfDropped } from '../simulation/solver.js';
@@ -184,6 +184,106 @@ export function toggleBreaker(id) {
   renderVisuals();
 }
 
+function getEffectiveContactActuated(id) {
+  if (id === 'KC3') return !!(state.contactStates.KC3 || state.kc3Timer > 0);
+  if (id === 'KC4') return !!(state.contactStates.KC4 || state.kc4Timer > 0);
+  return !!state.contactStates[id];
+}
+
+export function buildRelayFaultGrid() {
+  const grid = document.getElementById('relay-fault-grid');
+  if (!grid) return;
+  grid.innerHTML = '';
+  let anyFault = false;
+
+  RELAY_IDS.forEach(id => {
+    const f = state.relayFaults[id];
+    const isNc = id === 'KC5' || id === 'KC6';
+    if (f.coilFault || f.contactFault) anyFault = true;
+
+    const cell = document.createElement('div');
+    cell.className = 'relay-fault-cell font-mono-tech';
+
+    const hdr = document.createElement('div');
+    hdr.className = 'relay-fault-hdr';
+    const roleTag = isNc ? 'NC' : (id === 'KC3' || id === 'KC4' ? '30s' : (id.startsWith('KM') ? 'MAIN' : 'NO'));
+    hdr.innerHTML = `<span>${id}</span><span style="font-size:9px;color:#64748b;">${roleTag}</span>`;
+    cell.appendChild(hdr);
+
+    const btns = document.createElement('div');
+    btns.className = 'relay-fault-btns';
+
+    const coilBtn = document.createElement('button');
+    coilBtn.className = `rf-btn font-mono-tech${f.coilFault ? ' coil-fault' : ''}`;
+    coilBtn.textContent = f.coilFault ? 'Coil FAULT' : 'Coil OK';
+    coilBtn.title = `Toggle ${id} coil fault (unresponsive to current)`;
+    coilBtn.addEventListener('click', () => toggleCoilFault(id));
+    btns.appendChild(coilBtn);
+
+    const contactBtn = document.createElement('button');
+    contactBtn.className = `rf-btn font-mono-tech${f.contactFault ? ' contact-fault' : ''}`;
+    if (f.contactFault) {
+      const physClosed = isNc ? !f.contactStuckState : !!f.contactStuckState;
+      contactBtn.textContent = physClosed ? 'Stuck ON' : 'Stuck OFF';
+    } else {
+      contactBtn.textContent = 'Cont. OK';
+    }
+    contactBtn.title = `Toggle ${id} contactor stuck fault (freeze in current position)`;
+    contactBtn.addEventListener('click', () => toggleContactFault(id));
+    btns.appendChild(contactBtn);
+
+    cell.appendChild(btns);
+    grid.appendChild(cell);
+  });
+
+  const clearBtn = document.getElementById('btn-clear-relay-faults');
+  if (clearBtn) clearBtn.style.display = anyFault ? 'inline-flex' : 'none';
+}
+
+export function toggleCoilFault(id) {
+  const f = state.relayFaults[id];
+  if (!f) return;
+  f.coilFault = !f.coilFault;
+  if (f.coilFault) {
+    state.coils[id] = false;
+  }
+  buildRelayFaultGrid();
+  if (state.mode === 'step') {
+    steps[state.currentStep].apply(state.stepElapsed);
+  }
+  renderVisuals();
+}
+
+export function toggleContactFault(id) {
+  const f = state.relayFaults[id];
+  if (!f) return;
+  if (!f.contactFault) {
+    f.contactStuckState = getEffectiveContactActuated(id);
+    f.contactFault = true;
+    state.contactPendingTimers[id] = 0;
+  } else {
+    f.contactFault = false;
+  }
+  buildRelayFaultGrid();
+  if (state.mode === 'step') {
+    steps[state.currentStep].apply(state.stepElapsed);
+  }
+  renderVisuals();
+}
+
+export function clearAllRelayFaults() {
+  RELAY_IDS.forEach(id => {
+    state.relayFaults[id].coilFault = false;
+    state.relayFaults[id].contactFault = false;
+    state.relayFaults[id].contactStuckState = false;
+  });
+  buildRelayFaultGrid();
+  if (state.mode === 'step') {
+    steps[state.currentStep].apply(state.stepElapsed);
+  }
+  renderVisuals();
+}
+
 export function toggleControlDrawer(forceOpen) {
   state.drawerOpen = typeof forceOpen === 'boolean' ? forceOpen : !state.drawerOpen;
   const drawer = document.getElementById('control-drawer');
@@ -293,6 +393,10 @@ export function bindUIEvents() {
   const chkAcm1Fault = document.getElementById('chk-acm1-fault');
   if (chkAcm1Fault) {
     chkAcm1Fault.addEventListener('change', (e) => toggleAcm1Fault(e.target.checked));
+  }
+  const btnClearRelayFaults = document.getElementById('btn-clear-relay-faults');
+  if (btnClearRelayFaults) {
+    btnClearRelayFaults.addEventListener('click', clearAllRelayFaults);
   }
 
   // Cab pushbuttons (SBT & FBT)

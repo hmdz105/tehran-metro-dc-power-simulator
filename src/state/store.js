@@ -25,6 +25,14 @@ export function createInitialBreakers() {
   };
 }
 
+export function createInitialRelayFaults() {
+  const map = {};
+  RELAY_IDS.forEach(id => {
+    map[id] = { coilFault: false, contactFault: false, contactStuckState: false };
+  });
+  return map;
+}
+
 export function createInitialState() {
   return {
     mode: 'step',            // 'step' | 'live'
@@ -72,6 +80,9 @@ export function createInitialState() {
       KC5: 0, KC6: 0
     },
     contactDelaySec: 1.0,
+
+    // User-injected relay faults (coil open/unresponsive, contactor mechanically stuck)
+    relayFaults: createInitialRelayFaults(),
 
     // Off-delay timers KC3 & KC4 (30s) and VCU 5s software shutdown tracking
     kc3Timer: 0,
@@ -134,12 +145,22 @@ export function resetState() {
   Object.assign(state, createInitialState());
 }
 
+export function resolveCoilState(id, desiredEnergized) {
+  const f = state.relayFaults && state.relayFaults[id];
+  return (f && f.coilFault) ? false : !!desiredEnergized;
+}
+
+export function resolveContactState(id, desiredActuated) {
+  const f = state.relayFaults && state.relayFaults[id];
+  return (f && f.contactFault) ? !!f.contactStuckState : !!desiredActuated;
+}
+
 export function clearCircuitNodes() {
   state.sbtPressed = false;
   state.fbtPressed = false;
   RELAY_IDS.forEach(id => {
     state.coils[id] = false;
-    state.contactStates[id] = false;
+    state.contactStates[id] = resolveContactState(id, false);
     state.contactPendingTimers[id] = 0;
   });
   state.kc3Timer = 0;
@@ -168,10 +189,13 @@ export function updateRelayGlowEffects(dt) {
   RELAY_IDS.forEach(id => {
     const nowOn = !!state.coils[id];
     const wasOn = !!state.prevCoils[id];
+    const f = state.relayFaults && state.relayFaults[id];
     if (nowOn !== wasOn) {
       const gType = nowOn ? 'on' : 'off';
       state.coilGlow[id] = { type: gType, timer: GLOW_DURATION };
-      state.contactGlow[id] = { type: null, timer: 0, delay: STEP_RELAY_DELAY, queuedType: gType };
+      if (!f || !f.contactFault) {
+        state.contactGlow[id] = { type: null, timer: 0, delay: STEP_RELAY_DELAY, queuedType: gType };
+      }
       state.prevCoils[id] = nowOn;
     }
 
@@ -182,9 +206,14 @@ export function updateRelayGlowEffects(dt) {
       if (cg.timer === 0) cg.type = null;
     }
 
-    // Advance contactor delayed glow
+    // Advance contactor delayed glow (suppress if contactor is stuck)
     const ktg = state.contactGlow[id];
-    if (ktg.queuedType) {
+    if (f && f.contactFault) {
+      ktg.type = null;
+      ktg.timer = 0;
+      ktg.queuedType = null;
+      ktg.delay = 0;
+    } else if (ktg.queuedType) {
       ktg.delay -= dt;
       if (ktg.delay <= 0) {
         ktg.type = ktg.queuedType;
@@ -200,9 +229,12 @@ export function updateRelayGlowEffects(dt) {
 
   // Also flash KC3 & KC4 contactors blue when their 30s timed contact physically opens
   ['KC3', 'KC4'].forEach(id => {
-    const timedClosed = state.contactStates[id] || ((id === 'KC3' ? state.kc3Timer : state.kc4Timer) > 0);
+    const f = state.relayFaults && state.relayFaults[id];
+    const timedClosed = (f && f.contactFault)
+      ? !!f.contactStuckState
+      : (state.contactStates[id] || ((id === 'KC3' ? state.kc3Timer : state.kc4Timer) > 0));
     const prevClosed = state.prevTimedContacts[id];
-    if (prevClosed && !timedClosed) {
+    if (prevClosed && !timedClosed && (!f || !f.contactFault)) {
       state.contactGlow[id] = { type: 'off', timer: 1.45, delay: 0, queuedType: null };
     }
     state.prevTimedContacts[id] = timedClosed;

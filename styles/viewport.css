@@ -150,8 +150,9 @@
 }
 
 /* Interactive SVG Cursors & Animations */
-.interactive-breaker, .interactive-btn { cursor: pointer; }
+.interactive-breaker, .interactive-btn, .interactive-relay { cursor: pointer; }
 .interactive-breaker:hover .breaker-hit { fill: rgba(56, 189, 248, 0.18); }
+.interactive-relay:hover .relay-hit { fill: rgba(249, 115, 22, 0.16); }
 .interactive-btn:hover .btn-halo { opacity: 1; }
 
 .wire-flow {
