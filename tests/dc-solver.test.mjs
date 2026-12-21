@@ -229,4 +229,41 @@ test('Open keys, breakers, contactors, and no-load branches carry exact 0A (stat
   assert.ok(Math.abs(state.branchCurrents.DCCP1) < 1e-5, 'DCCP1 carries ~0A with no grounded 24V loads');
 });
 
+test('KCL conservation holds across every junction on Bus 110, Bus 121, and 24A including asymmetric trips', () => {
+  resetState();
+  state.mode = 'live';
+
+  state.sbtPressed = true;
+  runLiveSeconds(1.5);
+  state.sbtPressed = false;
+  runLiveSeconds(3.5);
+
+  // Trip QF4 (Sys2 Bus 121 feed open) and trip QF245 (rightmost 24V breaker)
+  state.breakers.QF4 = false;
+  state.breakers.QF245 = false;
+  evaluateCircuit(0.05);
+
+  const I = (id) => state.branchCurrents[id] || 0;
+
+  // Bus 121 total KCL sum must be ~0, and VDB9 must feed Sys2's KC2_latch + KC4_timed across the middle!
+  assert.equal(I('VDB10'), 0);
+  const kcl121 = I('VDB9') + I('VDB10')
+    - I('KC1_aux_pb01') - I('KC1_latch') - I('KC3_timed')
+    - I('KC2_latch') - I('KC4_timed') - I('SBT');
+  assert.ok(Math.abs(kcl121) < 1e-4, `Bus 121 KCL residual too large: ${kcl121}`);
+  const mid121Right = I('VDB9') - I('KC1_aux_pb01') - I('KC1_latch') - I('KC3_timed');
+  assert.ok(mid121Right > 0.2, 'Bus 121 parent segment must carry current feeding Sys2 child relays');
+
+  // Bus 110 total KCL sum must be ~0
+  const kcl110 = (I('VDB1') - I('QF24')) + (I('VDB2') - I('QF25'))
+    - I('FEEDER_M1') - I('FEEDER_MA') - I('FEEDER_T1') - I('FEEDER_MC')
+    - I('FBT') - I('QF5') - I('QF17');
+  assert.ok(Math.abs(kcl110) < 1e-4, `Bus 110 KCL residual too large: ${kcl110}`);
+
+  // 24A bus: segment after QF244 leading to open QF245 must carry exact 0A
+  const segToQf245 = I('DCCP1') - I('QF241') - I('QF242') - I('QF243') - I('QF244');
+  assert.ok(Math.abs(segToQf245) < 1e-4, `24A segment into open QF245 must be ~0A, got ${segToQf245}`);
+});
+
+
 

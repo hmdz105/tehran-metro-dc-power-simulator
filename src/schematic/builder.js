@@ -36,33 +36,51 @@ const sumBranchFlow = (...ids) => {
   return total > FLOW_MIN_A;
 };
 
+/**
+ * Draws a horizontal bus along `y` split at every junction `x` coordinate,
+ * computing the exact KCL cumulative current on every elementary segment:
+ *   I_right(x_k -> x_{k+1}) = sum_{j <= k} I_injected(x_j).
+ * Open stubs and zero-current segments show static voltage color only (zero flow).
+ */
+function addKclSegmentedBus(y, junctions, opts) {
+  for (let i = 0; i < junctions.length - 1; i++) {
+    const xA = junctions[i].x;
+    const xB = junctions[i + 1].x;
+    if (xA === xB) continue;
+    const prefixEnd = i;
+    const segCurrent = () => {
+      let sum = 0;
+      for (let j = 0; j <= prefixEnd; j++) sum += junctions[j].injectFn();
+      return sum;
+    };
+    addWire([[xA, y], [xB, y]], {
+      ground: !!opts.ground,
+      evalFn: opts.evalFn,
+      flowFn: () => Math.abs(segCurrent()) > FLOW_MIN_A,
+      reverseFn: () => segCurrent() < -FLOW_MIN_A,
+      colorFn: opts.colorFn,
+      probe: opts.probe
+    });
+  }
+}
+
 function buildTrainBuses(compLayer, connLayer, sbtOutX, fbtOutX) {
-  // Rightmost connection X of each bus in Mc1/Mc2 (last car on right)
   const xBus110End = MC1_MC2_BANK.xFeed; // 3979 (Mc1/Mc2 110V consumer bank drop)
   const xBus121End = 3480;               // SBT pushbutton input
   const xBus123End = fbtOutX;            // 3538 (FBT pushbutton output)
 
-  // Bus 123 (Shutdown): FBT output (3538) -> KC6 (2980) -> KC5 (2205) -> open left stub (50)
-  const xKc6Bus123 = 2580 + 400; // 2980
-  const xKc5Bus123 = 1805 + 400; // 2205
-  const probeBus123 = { node: 'w123', label: 'Train Bus 123 (FBT Shutdown)' };
-  addWire([[xBus123End, BUS_Y[123]], [xKc6Bus123, BUS_Y[123]]], {
+  // Bus 123 (Shutdown): exact KCL segments across open stub, KC5 (2240), KC6 (3015), FBT (3538)
+  const xKc5Bus123 = 1805 + 435; // 2240 (Sys1 KC5 coil column)
+  const xKc6Bus123 = 2580 + 435; // 3015 (Sys2 KC6 coil column)
+  addKclSegmentedBus(BUS_Y[123], [
+    { x: 50,         injectFn: () => 0 },
+    { x: xKc5Bus123, injectFn: () => -branchI('COIL_KC5') },
+    { x: xKc6Bus123, injectFn: () => -branchI('COIL_KC6') },
+    { x: xBus123End, injectFn: () => branchI('FBT') }
+  ], {
     evalFn: () => state.nodes.w123,
-    flowFn: () => sumBranchFlow('COIL_KC5', 'COIL_KC6'),
     colorFn: () => '#ef4444',
-    probe: probeBus123
-  });
-  addWire([[xKc6Bus123, BUS_Y[123]], [xKc5Bus123, BUS_Y[123]]], {
-    evalFn: () => state.nodes.w123,
-    flowFn: () => hasBranchFlow('COIL_KC5'),
-    colorFn: () => '#ef4444',
-    probe: probeBus123
-  });
-  addWire([[xKc5Bus123, BUS_Y[123]], [50, BUS_Y[123]]], {
-    evalFn: () => state.nodes.w123,
-    flowFn: () => false, // Open left stub (no grounded load left of KC5)
-    colorFn: () => '#ef4444',
-    probe: probeBus123
+    probe: { node: 'w123', label: 'Train Bus 123 (FBT Shutdown)' }
   });
   [55, 620, 1260, 3400].forEach(lx => {
     el('text', {
@@ -71,54 +89,24 @@ function buildTrainBuses(compLayer, connLayer, sbtOutX, fbtOutX) {
     }, compLayer).textContent = '123';
   });
 
-  // Bus 110: sources from Sys1 VDB1 (2420) & Sys2 VDB2 (3195)
-  const x103Bus110 = 1805 + 615; // 2420
-  const x113Bus110 = 2580 + 615; // 3195
-  const xM1Feed = M1_M2_BANK.xFeed;
-  const xMaFeed = MA_BANK.xFeed;
-  const xT1Feed = T1_T2_BANK.xFeed;
-  const iBus110Mid = () => branchI('VDB1') - branchI('QF24') - branchI('FEEDER_M1') - branchI('FEEDER_MA') - branchI('FEEDER_T1');
-
-  const probeBus110 = { node: 'w110', label: 'Main Train Bus 110 (+110VDC)' };
-  // Left dead-end stub (no load left of M1/M2 feeder)
-  addWire([[xM1Feed, BUS_Y[110]], [50, BUS_Y[110]]], {
+  // Bus 110 (Main 110VDC): exact KCL segments across every feeder, ACM tap, FBT, QF5, QF17, Mc1/Mc2
+  const x103Bus110 = 1805 + 615; // 2420 (Sys1 VDB1 / QF24 tap)
+  const x113Bus110 = 2580 + 615; // 3195 (Sys2 VDB2 / QF25 tap)
+  addKclSegmentedBus(BUS_Y[110], [
+    { x: 50,               injectFn: () => 0 },
+    { x: M1_M2_BANK.xFeed, injectFn: () => -branchI('FEEDER_M1') },
+    { x: MA_BANK.xFeed,    injectFn: () => -branchI('FEEDER_MA') },
+    { x: T1_T2_BANK.xFeed, injectFn: () => -branchI('FEEDER_T1') },
+    { x: x103Bus110,       injectFn: () => branchI('VDB1') - branchI('QF24') },
+    { x: x113Bus110,       injectFn: () => branchI('VDB2') - branchI('QF25') },
+    { x: 3560,             injectFn: () => -branchI('FBT') },
+    { x: 3645,             injectFn: () => -branchI('QF5') },
+    { x: 3745,             injectFn: () => -branchI('QF17') },
+    { x: xBus110End,       injectFn: () => -branchI('FEEDER_MC') }
+  ], {
     evalFn: () => state.nodes.w110,
-    flowFn: () => false,
     colorFn: dcColor,
-    probe: probeBus110
-  });
-  addWire([[xMaFeed, BUS_Y[110]], [xM1Feed, BUS_Y[110]]], {
-    evalFn: () => state.nodes.w110,
-    flowFn: () => hasBranchFlow('FEEDER_M1'),
-    colorFn: dcColor,
-    probe: probeBus110
-  });
-  addWire([[xT1Feed, BUS_Y[110]], [xMaFeed, BUS_Y[110]]], {
-    evalFn: () => state.nodes.w110,
-    flowFn: () => sumBranchFlow('FEEDER_M1', 'FEEDER_MA'),
-    colorFn: dcColor,
-    probe: probeBus110
-  });
-  addWire([[x103Bus110, BUS_Y[110]], [xT1Feed, BUS_Y[110]]], {
-    evalFn: () => state.nodes.w110,
-    flowFn: () => sumBranchFlow('FEEDER_M1', 'FEEDER_MA', 'FEEDER_T1'),
-    colorFn: dcColor,
-    probe: probeBus110
-  });
-  // Middle tie between Sys1 (2420) and Sys2 (3195): carries exact KCL cross-feed current
-  addWire([[x103Bus110, BUS_Y[110]], [x113Bus110, BUS_Y[110]]], {
-    evalFn: () => state.nodes.w110,
-    flowFn: () => Math.abs(iBus110Mid()) > FLOW_MIN_A,
-    reverseFn: () => iBus110Mid() < -FLOW_MIN_A,
-    colorFn: dcColor,
-    probe: probeBus110
-  });
-  // Right span (3195 -> Mc1/Mc2 bank): carries FBT + PVL1 + DCCP1 + Mc1/Mc2 consumer loads
-  addWire([[x113Bus110, BUS_Y[110]], [xBus110End, BUS_Y[110]]], {
-    evalFn: () => state.nodes.w110,
-    flowFn: () => sumBranchFlow('FBT', 'QF5', 'QF17', 'FEEDER_MC'),
-    colorFn: dcColor,
-    probe: probeBus110
+    probe: { node: 'w110', label: 'Main Train Bus 110 (+110VDC)' }
   });
   [55, 620, 1260, 3400].forEach(lx => {
     el('text', {
@@ -127,48 +115,21 @@ function buildTrainBuses(compLayer, connLayer, sbtOutX, fbtOutX) {
     }, compLayer).textContent = '110';
   });
 
-  // Bus 121 (Standby Control): VDB9 (2325) & VDB10 (3100) feeding Sys1/Sys2 relays & SBT (3480)
-  const xAuxBus121 = 1805 + 50;  // 1855 (leftmost load on Bus 121: KC1 aux PB01)
-  const x105Bus121 = 1805 + 520; // 2325 (Sys1 VDB9 junction)
-  const x116Bus121 = 2580 + 135; // 2715 (Sys2 KC2 latch drop)
-  const x115Bus121 = 2580 + 520; // 3100 (Sys2 VDB10 junction)
-  const iBus121Sys1 = () => branchI('KC1_aux_pb01') + branchI('KC1_latch') + branchI('KC3_timed');
-  const iBus121MidL = () => branchI('VDB9') - iBus121Sys1();
-  const iBus121MidR = () => branchI('VDB10') - branchI('SBT');
-
-  const probeBus121 = { node: 'w121', label: 'Train Bus 121 (Standby Control)' };
-  // Left dead-end stub (no grounded load left of xAuxBus121)
-  addWire([[xAuxBus121, BUS_Y[121]], [50, BUS_Y[121]]], {
+  // Bus 121 (Standby Control): exact KCL segments across every relay drop, VDB9/VDB10, and SBT
+  addKclSegmentedBus(BUS_Y[121], [
+    { x: 50,          injectFn: () => 0 },
+    { x: 1805 + 50,   injectFn: () => -branchI('KC1_aux_pb01') }, // 1855
+    { x: 1805 + 135,  injectFn: () => -branchI('KC1_latch') },    // 1940
+    { x: 1805 + 340,  injectFn: () => -branchI('KC3_timed') },    // 2145
+    { x: 1805 + 520,  injectFn: () => branchI('VDB9') },          // 2325
+    { x: 2580 + 135,  injectFn: () => -branchI('KC2_latch') },    // 2715
+    { x: 2580 + 340,  injectFn: () => -branchI('KC4_timed') },    // 2920
+    { x: 2580 + 520,  injectFn: () => branchI('VDB10') },         // 3100
+    { x: xBus121End,  injectFn: () => -branchI('SBT') }           // 3480
+  ], {
     evalFn: () => state.nodes.w121,
-    flowFn: () => false,
     colorFn: dcColor,
-    probe: probeBus121
-  });
-  addWire([[x105Bus121, BUS_Y[121]], [xAuxBus121, BUS_Y[121]]], {
-    evalFn: () => state.nodes.w121,
-    flowFn: () => Math.abs(iBus121Sys1()) > FLOW_MIN_A,
-    colorFn: dcColor,
-    probe: probeBus121
-  });
-  addWire([[x105Bus121, BUS_Y[121]], [x116Bus121, BUS_Y[121]]], {
-    evalFn: () => state.nodes.w121,
-    flowFn: () => Math.abs(iBus121MidL()) > FLOW_MIN_A,
-    reverseFn: () => iBus121MidL() < -FLOW_MIN_A,
-    colorFn: dcColor,
-    probe: probeBus121
-  });
-  addWire([[x115Bus121, BUS_Y[121]], [x116Bus121, BUS_Y[121]]], {
-    evalFn: () => state.nodes.w121,
-    flowFn: () => Math.abs(iBus121MidR()) > FLOW_MIN_A,
-    reverseFn: () => iBus121MidR() < -FLOW_MIN_A,
-    colorFn: dcColor,
-    probe: probeBus121
-  });
-  addWire([[x115Bus121, BUS_Y[121]], [xBus121End, BUS_Y[121]]], {
-    evalFn: () => state.nodes.w121,
-    flowFn: () => hasBranchFlow('SBT'),
-    colorFn: dcColor,
-    probe: probeBus121
+    probe: { node: 'w121', label: 'Train Bus 121 (Standby Control)' }
   });
   [55, 620, 1260, 3400].forEach(lx => {
     el('text', {
@@ -177,27 +138,16 @@ function buildTrainBuses(compLayer, connLayer, sbtOutX, fbtOutX) {
     }, compLayer).textContent = '121';
   });
 
-  // Bus 122 (SBT Start): SBT output (3458) -> KC2 (2820) -> KC1 (2045) -> open left stub (50)
-  const xKc2Bus122 = 2580 + 240; // 2820
-  const xKc1Bus122 = 1805 + 240; // 2045
-  const probeBus122 = { node: 'w122', label: 'Train Bus 122 (SBT Start)' };
-  addWire([[sbtOutX, BUS_Y[122]], [xKc2Bus122, BUS_Y[122]]], {
+  // Bus 122 (SBT Start): exact KCL segments across open stub, KC1 (2045), KC2 (2820), SBT (3458)
+  addKclSegmentedBus(BUS_Y[122], [
+    { x: 50,         injectFn: () => 0 },
+    { x: 1805 + 240, injectFn: () => -branchI('SBT_ISO1') }, // 2045
+    { x: 2580 + 240, injectFn: () => -branchI('SBT_ISO2') }, // 2820
+    { x: sbtOutX,    injectFn: () => branchI('SBT') }        // 3458
+  ], {
     evalFn: () => state.nodes.w122,
-    flowFn: () => sumBranchFlow('SBT_ISO1', 'SBT_ISO2'),
     colorFn: dcColor,
-    probe: probeBus122
-  });
-  addWire([[xKc2Bus122, BUS_Y[122]], [xKc1Bus122, BUS_Y[122]]], {
-    evalFn: () => state.nodes.w122,
-    flowFn: () => hasBranchFlow('SBT_ISO1'),
-    colorFn: dcColor,
-    probe: probeBus122
-  });
-  addWire([[xKc1Bus122, BUS_Y[122]], [50, BUS_Y[122]]], {
-    evalFn: () => state.nodes.w122,
-    flowFn: () => false, // Open left stub (no grounded load left of KC1)
-    colorFn: dcColor,
-    probe: probeBus122
+    probe: { node: 'w122', label: 'Train Bus 122 (SBT Start)' }
   });
   [55, 620, 1260, 3400].forEach(lx => {
     el('text', {
@@ -245,11 +195,25 @@ function buildConsumerBank(feederId, xFeed, columns, onToggleBreaker) {
   if (xFeed <= 3458) addArcBridge(xFeed, BUS_Y[122], '#10b981');
   if (xFeed <= 3538) addArcBridge(xFeed, BUS_Y[123], '#10b981');
 
-  // 2. Horizontal 110V distribution bar (flows only when at least one MCB in bank is closed)
+  // 2. Horizontal 110V distribution bar: split at every MCB column & feeder via exact KCL
   if (xMax > xMin) {
-    addWire([[xMin, ySubBus], [xMax, ySubBus]], {
+    const colByX = new Map();
+    columns.forEach(c => colByX.set(c.x, c));
+    const uniqueXs = Array.from(new Set([xFeed, ...xs])).sort((a, b) => a - b);
+    const subJunctions = uniqueXs.map(jx => {
+      const col = colByX.get(jx);
+      return {
+        x: jx,
+        injectFn: () => {
+          let net = jx === xFeed ? branchI(feederId) : 0;
+          if (col && col.top) net -= branchI(col.top.id);
+          if (col && col.bot) net -= branchI(col.bot.id);
+          return net;
+        }
+      };
+    });
+    addKclSegmentedBus(ySubBus, subJunctions, {
       evalFn: () => state.nodes.w110,
-      flowFn: () => hasBranchFlow(feederId),
       colorFn: dcColor,
       probe: probeSub110
     });
@@ -482,7 +446,7 @@ function buildCoreSystem(cfg, compLayer, onToggleBreaker, onToggleCoilFault, onT
   });
   addDiode(vdbLatch, xVdbLatch, yNode106a, vdbLatch, 'right');
   addWire([[xVdbLatch + 8, yNode106a], [xColKc1, yNode106a]], {
-    junctionEnd: true, evalFn: () => state.nodes[w106aKey],
+    junctionEnd: true, evalFn: () => state.nodes.w122 || state.nodes[w106aKey],
     flowFn: () => hasBranchFlow(vdbLatch),
     colorFn: dcColor,
     probe: { node: kc1CoilNode, label: `${vdbLatch} Cathode → ${kc1Id} Coil`, branch: vdbLatch }
@@ -655,7 +619,7 @@ function buildCoreSystem(cfg, compLayer, onToggleBreaker, onToggleCoilFault, onT
   addDiode(vdbStandby, xColStdby, 330, vdbStandby, 'up');
 
   addWire([[xColStdby, 322], [xColStdby, BUS_Y[121]]], {
-    junctionEnd: true, evalFn: () => state.nodes[w105Key],
+    junctionEnd: true, evalFn: () => state.nodes.w121,
     flowFn: () => hasBranchFlow(vdbStandby),
     colorFn: sysColor,
     probe: { node: 'w121', label: `${vdbStandby} Cathode → Bus 121`, branch: vdbStandby }
@@ -740,7 +704,7 @@ function buildCoreSystem(cfg, compLayer, onToggleBreaker, onToggleCoilFault, onT
   addDiode(vdbMain, xColPower, yVdbMain, vdbMain, 'up');
 
   addWire([[xColPower, yVdbMain - 8], [xColPower, yAcmCtrlTap]], {
-    junctionEnd: true, evalFn: () => state.nodes[w103Key] || state[acmRunKey],
+    junctionEnd: true, evalFn: () => state.nodes.w110,
     flowFn: () => hasBranchFlow(vdbMain),
     colorFn: sysColor,
     probe: { node: 'w110', label: `${vdbMain} Cathode → Bus 110`, branch: vdbMain }
@@ -918,22 +882,43 @@ function buildDrivingCab(compLayer, sbtOutX, callbacks) {
   const y24Box    = 835;
   const y24Ret    = 955;
 
-  addWire([[xDccp + 42, 406], [x24Drop, 406], [x24Drop, y24Bus], [4325, y24Bus]], {
+  const probe24A = { node: 'w24v', label: 'Wire 24A (+24VDC Bus)', branch: 'DCCP1' };
+  const probe24B = { node: 'GND', label: 'Wire 24B (24V Return GND)' };
+
+  // Feeder from DCCP1 right side down to 24A horizontal rail
+  addWire([[xDccp + 42, 406], [x24Drop, 406], [x24Drop, y24Bus]], {
     evalFn: () => state.nodes.w24v,
     flowFn: () => hasBranchFlow('DCCP1'),
     colorFn: () => '#a855f7',
-    probe: { node: 'w24v', label: 'Wire 24A (+24VDC Bus)', branch: 'DCCP1' }
+    probe: probe24A
+  });
+  // Horizontal 24A (+24V) bus segmented by KCL across every 24V MCB branch
+  addKclSegmentedBus(y24Bus, [
+    { x: x24Drop, injectFn: () => branchI('DCCP1') },
+    ...CAB_24V_BRANCHES.map(item => ({ x: item.x, injectFn: () => -branchI(item.id) }))
+  ], {
+    evalFn: () => state.nodes.w24v,
+    colorFn: () => '#a855f7',
+    probe: probe24A
   });
   el('text', { x: xDccp + 46, y: 398, fill: '#c084fc', 'font-family': 'ui-monospace, monospace', 'font-size': 9.5, 'font-weight': '700' }, compLayer).textContent = '24A (+24V)';
 
   schematicVisuals.cab24LoadBoxes = [];
 
-  // Shared 24B (GND) return rail from 24V loads returning directly into DCCP1 right side
-  addWire([[4325, y24Ret], [x24RetCol, y24Ret], [x24RetCol, 434], [xDccp + 42, 434]], {
+  // Shared 24B (GND) return rail: horizontal KCL segments + vertical return into DCCP1 right side
+  addKclSegmentedBus(y24Ret, [
+    { x: x24RetCol, injectFn: () => -branchI('DCCP1') },
+    ...CAB_24V_BRANCHES.filter(item => !item.spare).map(item => ({ x: item.x, injectFn: () => branchI(item.id) }))
+  ], {
+    ground: true,
+    evalFn: () => hasBranchFlow('DCCP1'),
+    probe: probe24B
+  });
+  addWire([[x24RetCol, y24Ret], [x24RetCol, 434], [xDccp + 42, 434]], {
     ground: true,
     evalFn: () => hasBranchFlow('DCCP1'),
     flowFn: () => hasBranchFlow('DCCP1'),
-    probe: { node: 'GND', label: 'Wire 24B (24V Return GND)' }
+    probe: probe24B
   });
   el('text', { x: xDccp + 46, y: 446, fill: '#94a3b8', 'font-family': 'ui-monospace, monospace', 'font-size': 8.5, 'font-weight': '700' }, compLayer).textContent = '24B (GND)';
 
