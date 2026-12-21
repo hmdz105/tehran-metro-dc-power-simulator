@@ -26,6 +26,7 @@ export function addWire(pts, opts = {}) {
   }, baseLayer);
 
   let flow = null;
+  let wireEntry = null;
   if (typeof opts.evalFn === 'function') {
     flow = el('path', {
       d, fill: 'none',
@@ -34,13 +35,31 @@ export function addWire(pts, opts = {}) {
       'stroke-linecap': 'round', 'stroke-linejoin': 'round',
       visibility: 'hidden'
     }, flowLayer);
-    schematicVisuals.wireElements.push({
+    wireEntry = {
       base, flow,
       evalFn: opts.evalFn,
       colorFn: opts.ground ? () => '#9ca3af' : (opts.colorFn || (() => '#f59e0b')),
       reverseFn: opts.reverseFn || null,
-      isGround: !!opts.ground
-    });
+      isGround: !!opts.ground,
+      probe: opts.probe || (opts.ground ? { node: 'GND', label: 'Wire 100 (GND)' } : null),
+      hitPath: null
+    };
+    schematicVisuals.wireElements.push(wireEntry);
+  }
+
+  // Transparent wide hit-target path for the interactive Voltage Probe tool
+  const probeLayer = document.getElementById('layer-probe');
+  if (probeLayer && wireEntry) {
+    const idx = schematicVisuals.wireElements.length - 1;
+    const hitPath = el('path', {
+      d, fill: 'none',
+      stroke: 'transparent',
+      'stroke-width': 14,
+      'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+      class: 'wire-probe-hit',
+      'data-wire-idx': idx
+    }, probeLayer);
+    wireEntry.hitPath = hitPath;
   }
 
   const connLayer = document.getElementById('layer-connectors');

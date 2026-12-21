@@ -161,3 +161,25 @@ test('DCCP1 110V->24V converter and 24V load MCBs (QF17, QF241-QF245) solve accu
   assert.equal(state.nodes.w24v, false);
   assert.ok(state.nodeVoltages.w24v < 0.1);
 });
+
+test('Step mode populates nodeVoltages across buses and rails for the voltage probe', () => {
+  resetState();
+  state.mode = 'step';
+
+  // Step 1 (index 0): Bus 121 energized at 110V, Bus 110 and 24V at 0V
+  state.currentStep = 0;
+  evaluateCircuit(1.0);
+  assert.equal(state.nodeVoltages.GND, 0.0);
+  assert.equal(state.nodeVoltages.w121, 110.0);
+  assert.equal(state.nodeVoltages.w110, 0.0);
+  assert.equal(state.nodeVoltages.w24v, 0.0);
+
+  // Step 6 (index 5): ACMs running -> Bus 110 at 114.5V, DCCP1 24V at 24.0V
+  state.currentStep = 5;
+  state.stepElapsed = 1.0;
+  evaluateCircuit(0.05);
+  assert.equal(state.nodeVoltages.w110, 114.5);
+  assert.equal(state.nodeVoltages.w110b, 114.5);
+  assert.equal(state.nodeVoltages.w24v, 24.0);
+});
+

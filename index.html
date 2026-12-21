@@ -76,11 +76,28 @@
           <div class="divider-v"></div>
           <button class="cam-btn locked" id="cam-focus-btn" data-action="toggle-autofocus" title="Keep View Static / Toggle Auto-Focus (Shortcut: L)">🔒 View Locked</button>
           <div class="divider-v"></div>
+          <button class="cam-btn" id="cam-probe-btn" title="Voltage Probe: hover or click any wire to measure live DC voltage to GND (Shortcut: P)">⚡ Probe</button>
+          <div class="divider-v"></div>
           <button class="cam-btn" id="cam-edit-labels-btn" title="Click any schematic label to edit it (or double-click anytime)">✏️ Edit Labels</button>
           <button class="cam-btn" id="cam-move-labels-btn" title="Drag any schematic label to move its position">✥ Edit Positions</button>
           <button class="cam-btn hidden" id="cam-save-labels-btn" title="Save edited labels and positions to browser storage">💾 Save</button>
           <button class="cam-btn hidden" id="cam-download-html-btn" title="Download a portable offline HTML file with your edited labels and positions embedded">⬇ Download edited HTML</button>
           <button class="cam-btn hidden" id="cam-reset-labels-btn" title="Restore all schematic labels and positions to defaults">↺ Reset</button>
+        </div>
+
+        <!-- Floating Digital Multimeter Voltage Probe Readout -->
+        <div id="voltage-probe-hud" class="hidden" aria-live="polite">
+          <div class="probe-hud-top">
+            <span class="probe-hud-title font-mono-tech">⚡ DC VOLT PROBE (vs GND 100)</span>
+            <span id="probe-mode-badge" class="probe-hud-badge font-mono-tech">READY</span>
+            <button id="probe-unpin-btn" class="probe-hud-btn hidden" title="Unpin probe from wire">Unpin</button>
+            <button id="probe-close-btn" class="probe-hud-btn" title="Close probe (Esc)">✕</button>
+          </div>
+          <div class="probe-hud-body">
+            <div id="probe-wire-label" class="probe-wire-label">Touch any wire to measure VDC to GND (100)</div>
+            <div id="probe-voltage-val" class="probe-voltage-val font-mono-tech">—.— V</div>
+          </div>
+          <div id="probe-meta-line" class="probe-meta-line font-mono-tech">Click a wire to pin probe · Esc to exit</div>
         </div>
 
         <!-- Inline Floating Popover for Editing Schematic Labels -->
@@ -202,6 +219,7 @@
             <g id="layer-wires-flow"></g>
             <g id="layer-connectors"></g>
             <g id="layer-components"></g>
+            <g id="layer-probe"></g>
 
             <!-- Authentic Engineering Title Block (Bottom Right) -->
             <g transform="translate(4530, 1164)">
