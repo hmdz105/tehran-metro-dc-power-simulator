@@ -173,18 +173,20 @@ export function solveDcNetwork(components, options = {}) {
         const g = 1 / r;
         stampConductance(G, nodeIndex.get(c.from), nodeIndex.get(c.to), g);
       } else if (c.type === 'switch') {
-        const r = c.closed ? (c.rOn ?? 0.005) : (c.rOff ?? DC_OPEN_RESISTANCE);
+        if (!c.closed) continue; // Exact open circuit: G = 0, I = 0
+        const r = c.rOn ?? 0.005;
         const g = 1 / r;
         stampConductance(G, nodeIndex.get(c.from), nodeIndex.get(c.to), g);
       } else if (c.type === 'diode') {
         const isOn = diodeConducting.get(c.id);
+        if (!isOn) continue; // Ideal reverse-biased blocking diode: G = 0, I = 0
         const aIdx = nodeIndex.get(c.anode);
         const kIdx = nodeIndex.get(c.cathode);
-        const r = isOn ? (c.rOn ?? DC_DIODE_ON_RESISTANCE) : (c.rOff ?? DC_DIODE_OFF_RESISTANCE);
+        const r = c.rOn ?? DC_DIODE_ON_RESISTANCE;
         const g = 1 / r;
         stampConductance(G, aIdx, kIdx, g);
         const vf = c.vf ?? 0;
-        if (isOn && vf !== 0) {
+        if (vf !== 0) {
           const iOff = vf * g;
           if (aIdx !== undefined) rhs[aIdx] -= iOff;
           if (kIdx !== undefined) rhs[kIdx] += iOff;
@@ -232,7 +234,7 @@ export function solveDcNetwork(components, options = {}) {
     nodeVoltages[nodeNames[i]] = sol[i];
   }
 
-  // Extract signed branch currents (Ohm's law per component)
+  // Extract signed branch currents (Ohm's law per component; exact 0 for open/blocking)
   const branchCurrents = {};
   const diodeStates = {};
   for (let i = 0; i < components.length; i++) {
@@ -252,13 +254,21 @@ export function solveDcNetwork(components, options = {}) {
         ? 0
         : (getVoltage(c.from) - getVoltage(c.to)) / r;
     } else if (c.type === 'switch') {
-      const r = c.closed ? (c.rOn ?? 0.005) : (c.rOff ?? DC_OPEN_RESISTANCE);
-      branchCurrents[c.id] = (getVoltage(c.from) - getVoltage(c.to)) / r;
+      if (!c.closed) {
+        branchCurrents[c.id] = 0;
+      } else {
+        const r = c.rOn ?? 0.005;
+        branchCurrents[c.id] = (getVoltage(c.from) - getVoltage(c.to)) / r;
+      }
     } else if (c.type === 'diode') {
       const isOn = diodeConducting.get(c.id);
-      const r = isOn ? (c.rOn ?? DC_DIODE_ON_RESISTANCE) : (c.rOff ?? DC_DIODE_OFF_RESISTANCE);
-      const vf = isOn ? (c.vf ?? 0) : 0;
-      branchCurrents[c.id] = (getVoltage(c.anode) - getVoltage(c.cathode) - vf) / r;
+      if (!isOn) {
+        branchCurrents[c.id] = 0;
+      } else {
+        const r = c.rOn ?? DC_DIODE_ON_RESISTANCE;
+        const vf = c.vf ?? 0;
+        branchCurrents[c.id] = (getVoltage(c.anode) - getVoltage(c.cathode) - vf) / r;
+      }
       diodeStates[c.id] = isOn ? 'conducting' : 'blocking';
     }
   }

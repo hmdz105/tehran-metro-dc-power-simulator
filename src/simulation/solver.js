@@ -6,7 +6,7 @@
 import { RELAY_IDS, STEP_RELAY_DELAY } from '../state/constants.js';
 import { state, resolveContactState, updateRelayGlowEffects } from '../state/store.js';
 import { steps } from './steps.js';
-import { DKZ_COIL_FLYBACK_MAP, solveDkz11aTopology } from './dkz11aCircuit.js';
+import { DKZ_COIL_FLYBACK_MAP, solveDkz11aTopology, solveDkz11aStepSnapshot } from './dkz11aCircuit.js';
 
 export function triggerFlybackIfDropped(prev, curr) {
   for (let i = 0; i < RELAY_IDS.length; i++) {
@@ -18,55 +18,27 @@ export function triggerFlybackIfDropped(prev, curr) {
   }
 }
 
-function computeStepNodeVoltages() {
-  const n = state.nodes;
-  const b = state.breakers;
-  const acmAny = state.acm1Running || state.acm2Running;
-  const vBus110 = n.w110 ? (acmAny ? 114.5 : 110.0) : 0.0;
-  const vSys1 = state.acm1ChargingGB1 ? 114.4 : 110.0;
-  const vSys2 = state.acm2ChargingGB2 ? 114.4 : 110.0;
-  const vBus121 = n.w121
-    ? ((state.acm1ChargingGB1 && n.w105) || (state.acm2ChargingGB2 && n.w115) ? 114.4 : 110.0)
-    : 0.0;
-  const v24 = n.w24v ? 24.0 : 0.0;
-
-  state.nodeVoltages = {
-    GND: 0.0,
-    w101: n.w101 ? vSys1 : 0.0,
-    w102: n.w102 ? vSys1 : 0.0,
-    w105: n.w105 ? vSys1 : 0.0,
-    w111: n.w111 ? vSys2 : 0.0,
-    w112: n.w112 ? vSys2 : 0.0,
-    w115: n.w115 ? vSys2 : 0.0,
-    w121: vBus121,
-    w122: n.w122 ? vBus121 : 0.0,
-    w123: n.w123 ? vBus110 : 0.0,
-    w106: n.w106 ? vBus121 : 0.0,
-    w106a: n.w106a ? vBus121 : 0.0,
-    wKC1_coil: (n.w122 || n.w106a) ? vBus121 : 0.0,
-    w107: n.w107 ? vBus121 : 0.0,
-    w116: n.w116 ? vBus121 : 0.0,
-    w116a: n.w116a ? vBus121 : 0.0,
-    wKC2_coil: (n.w122 || n.w116a) ? vBus121 : 0.0,
-    w117: n.w117 ? vBus121 : 0.0,
-    wPB01: n.wPB01 ? vBus121 : 0.0,
-    w103a: n.w103a ? (state.acm1ChargingGB1 ? 114.4 : 110.0) : 0.0,
-    w113a: n.w113a ? (state.acm2ChargingGB2 ? 114.4 : 110.0) : 0.0,
-    w103: (n.w103 || state.acm1Running) ? (state.acm1Running ? 114.5 : 110.0) : 0.0,
-    w113: (n.w113 || state.acm2Running) ? (state.acm2Running ? 114.5 : 110.0) : 0.0,
-    w110: vBus110,
-    w124: n.w124 ? vBus110 : 0.0,
-    w125: n.w125 ? vBus110 : 0.0,
-    w110b: n.w110b ? state.pvl1Voltage : 0.0,
-    w209: n.w209 ? vBus110 : 0.0,
-    w24v: v24,
-    w24_QF241: b.QF241 ? v24 : 0.0,
-    w24_QF242: b.QF242 ? v24 : 0.0,
-    w24_QF243: b.QF243 ? v24 : 0.0,
-    w24_QF244: b.QF244 ? v24 : 0.0,
-    w24_QF245: b.QF245 ? v24 : 0.0
-  };
-  state.branchCurrents = {};
+function solveStepElectricalSnapshot() {
+  const ct = state.contactStates;
+  const kc3TimedClosed = resolveContactState('KC3', ct.KC3 || (state.kc3Timer > 0));
+  const kc4TimedClosed = resolveContactState('KC4', ct.KC4 || (state.kc4Timer > 0));
+  const snapshot = solveDkz11aStepSnapshot({
+    breakers: state.breakers,
+    contacts: ct,
+    kc3TimedClosed,
+    kc4TimedClosed,
+    sbtPressed: state.sbtPressed,
+    fbtPressed: state.fbtPressed,
+    relayFaults: state.relayFaults,
+    acm1Fault: state.acm1Fault,
+    acm1Enabled: state.acm1Running,
+    acm2Enabled: state.acm2Running,
+    dccp1Enabled: state.nodes.w24v,
+    coilMask: state.coils
+  });
+  state.nodeVoltages = snapshot.nodeVoltages;
+  state.branchCurrents = snapshot.branchCurrents;
+  state.diodeStates = snapshot.diodeStates;
 }
 
 export function evaluateCircuit(dt) {
@@ -81,7 +53,7 @@ export function evaluateCircuit(dt) {
     }
     const prevCoils = { ...state.coils };
     steps[state.currentStep].apply(state.stepElapsed);
-    computeStepNodeVoltages();
+    solveStepElectricalSnapshot();
     triggerFlybackIfDropped(prevCoils, state.coils);
     updateRelayGlowEffects(dt);
     Object.keys(state.flybackFlash).forEach(k => {

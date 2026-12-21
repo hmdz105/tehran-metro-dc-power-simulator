@@ -170,7 +170,7 @@ test('Step mode populates nodeVoltages across buses and rails for the voltage pr
   state.currentStep = 0;
   evaluateCircuit(1.0);
   assert.equal(state.nodeVoltages.GND, 0.0);
-  assert.equal(state.nodeVoltages.w121, 110.0);
+  assert.ok(Math.abs(state.nodeVoltages.w121 - 110.0) < 0.01);
   assert.equal(state.nodeVoltages.w110, 0.0);
   assert.equal(state.nodeVoltages.w24v, 0.0);
 
@@ -178,8 +178,55 @@ test('Step mode populates nodeVoltages across buses and rails for the voltage pr
   state.currentStep = 5;
   state.stepElapsed = 1.0;
   evaluateCircuit(0.05);
-  assert.equal(state.nodeVoltages.w110, 114.5);
-  assert.equal(state.nodeVoltages.w110b, 114.5);
-  assert.equal(state.nodeVoltages.w24v, 24.0);
+  assert.ok(Math.abs(state.nodeVoltages.w110 - 114.5) < 0.1);
+  assert.ok(Math.abs(state.nodeVoltages.w110b - 114.5) < 0.1);
+  assert.ok(Math.abs(state.nodeVoltages.w24v - 24.0) < 0.2);
 });
+
+test('Open keys, breakers, contactors, and no-load branches carry exact 0A (static voltage only)', () => {
+  resetState();
+  state.mode = 'live';
+
+  // Standby: GB1/GB2 + QF1..QF4 closed, but SBT/FBT/KC1..KC4/KM1..KM2 are ALL OPEN
+  evaluateCircuit(0.05);
+
+  // Bus 121 has static 110V potential, but ZERO current flows anywhere (no grounded load connected!)
+  assert.ok(Math.abs(state.nodeVoltages.w101 - 110.0) < 0.05);
+  assert.ok(Math.abs(state.nodeVoltages.w121 - 110.0) < 0.05);
+  assert.equal(state.branchCurrents.SBT, 0);
+  assert.equal(state.branchCurrents.FBT, 0);
+  assert.equal(state.branchCurrents.KM1_main, 0);
+  assert.equal(state.branchCurrents.KM2_main, 0);
+  assert.equal(state.branchCurrents.KC1_latch, 0);
+  assert.ok(Math.abs(state.branchCurrents.GB1) < 1e-5, 'GB1 must carry ~0A with no grounded load');
+  assert.ok(Math.abs(state.branchCurrents.QF3) < 1e-5, 'QF3 must carry ~0A with no grounded load');
+
+  // Press SBT -> real current now flows through SBT and KC1/KC2 coils to GND, while open KM1 stays 0A
+  state.sbtPressed = true;
+  evaluateCircuit(0.05);
+  assert.ok(state.branchCurrents.SBT > 0.2, 'SBT closed feeds KC1+KC2 coils to GND');
+  assert.ok(state.branchCurrents.GB1 > 0.05, 'GB1 supplies real current to grounded coils');
+  assert.equal(state.branchCurrents.KM1_main, 0, 'Open KM1 contactor must still carry exact 0A');
+
+  // Start train fully so DCCP1 24V is live
+  runLiveSeconds(1.5);
+  state.sbtPressed = false;
+  runLiveSeconds(3.5);
+
+  // QF243 (SPARE) is CLOSED but has NO grounded load -> static 24V potential, ~0A current!
+  assert.equal(state.breakers.QF243, true);
+  assert.ok(Math.abs(state.nodeVoltages.w24_QF243 - 24.0) < 0.2);
+  assert.ok(Math.abs(state.branchCurrents.QF243) < 1e-5, 'Open SPARE wire QF243 must carry ~0A');
+
+  // Trip all real 24V loads (QF241, QF242, QF244, QF245) while leaving QF243 SPARE closed -> DCCP1 carries ~0A!
+  state.breakers.QF241 = false;
+  state.breakers.QF242 = false;
+  state.breakers.QF244 = false;
+  state.breakers.QF245 = false;
+  evaluateCircuit(0.05);
+  assert.equal(state.branchCurrents.QF241, 0);
+  assert.ok(Math.abs(state.nodeVoltages.w24v - 24.0) < 0.1, '24A rail keeps static 24V potential');
+  assert.ok(Math.abs(state.branchCurrents.DCCP1) < 1e-5, 'DCCP1 carries ~0A with no grounded 24V loads');
+});
+
 

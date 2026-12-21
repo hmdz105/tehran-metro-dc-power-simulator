@@ -38,6 +38,7 @@ export function addWire(pts, opts = {}) {
     wireEntry = {
       base, flow,
       evalFn: opts.evalFn,
+      flowFn: opts.flowFn || null,
       colorFn: opts.ground ? () => '#9ca3af' : (opts.colorFn || (() => '#f59e0b')),
       reverseFn: opts.reverseFn || null,
       isGround: !!opts.ground,
