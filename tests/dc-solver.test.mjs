@@ -1,0 +1,163 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { solveDcNetwork } from '../src/simulation/dcNetwork.js';
+import { state, resetState } from '../src/state/store.js';
+import { evaluateCircuit } from '../src/simulation/solver.js';
+
+function runLiveSeconds(seconds, stepDt = 0.05) {
+  const iterations = Math.round(seconds / stepDt);
+  for (let i = 0; i < iterations; i++) {
+    evaluateCircuit(stepDt);
+  }
+}
+
+test('DC network solver obeys Ohm law, KVL, KCL, and diode blocking', () => {
+  // Voltage divider with ideal blocking diode:
+  // 100V (Rint=0.001) -> R1(100) -> mid -> D1 -> out -> R2(100) -> GND
+  const forward = solveDcNetwork([
+    { id: 'V1', type: 'voltage_source', pos: 'src', neg: 'GND', voltage: 100, resistance: 1e-3 },
+    { id: 'R1', type: 'resistor', from: 'src', to: 'mid', resistance: 100 },
+    { id: 'D1', type: 'diode', anode: 'mid', cathode: 'out' },
+    { id: 'R2', type: 'resistor', from: 'out', to: 'GND', resistance: 100 }
+  ]);
+
+  assert.equal(forward.converged, true);
+  assert.equal(forward.diodeStates.D1, 'conducting');
+  assert.ok(Math.abs(forward.nodeVoltages.mid - 50) < 0.01);
+  assert.ok(Math.abs(forward.nodeVoltages.out - 50) < 0.01);
+  // KCL at 'mid' and 'out': I_R1 === I_D1 === I_R2 === 0.5A
+  assert.ok(Math.abs(forward.branchCurrents.R1 - 0.5) < 1e-3);
+  assert.ok(Math.abs(forward.branchCurrents.R1 - forward.branchCurrents.D1) < 1e-6);
+  assert.ok(Math.abs(forward.branchCurrents.D1 - forward.branchCurrents.R2) < 1e-6);
+
+  // Reverse the diode: current must be blocked (~0A) and V(out) ≈ 0V
+  const reverse = solveDcNetwork([
+    { id: 'V1', type: 'voltage_source', pos: 'src', neg: 'GND', voltage: 100, resistance: 1e-3 },
+    { id: 'R1', type: 'resistor', from: 'src', to: 'mid', resistance: 100 },
+    { id: 'D1', type: 'diode', anode: 'out', cathode: 'mid' },
+    { id: 'R2', type: 'resistor', from: 'out', to: 'GND', resistance: 100 }
+  ]);
+
+  assert.equal(reverse.converged, true);
+  assert.equal(reverse.diodeStates.D1, 'blocking');
+  assert.ok(Math.abs(reverse.nodeVoltages.mid - 100) < 0.01);
+  assert.ok(Math.abs(reverse.nodeVoltages.out) < 1e-4);
+  assert.ok(Math.abs(reverse.branchCurrents.D1) < 1e-5);
+});
+
+test('Reverse battery charging (103a/113a) emerges from 114.5V ACM vs 110.0V battery topology', () => {
+  resetState();
+  state.mode = 'live';
+  state.has750V = false; // Start on battery only
+
+  state.sbtPressed = true;
+  runLiveSeconds(1.5);
+  state.sbtPressed = false;
+  runLiveSeconds(3.5);
+
+  // Battery-only mode: GB1 & GB2 discharge upward through KM1/KM2
+  assert.equal(state.acm1Running, false);
+  assert.equal(state.acm2Running, false);
+  assert.equal(state.acm1ChargingGB1, false);
+  assert.equal(state.acm2ChargingGB2, false);
+  assert.equal(state.pvl1Voltage, 110.0);
+  assert.ok(state.branchCurrents.GB1 > 0.05, 'GB1 should discharge (positive current)');
+  assert.ok(state.branchCurrents.KM1_main > 0.05, 'Wire 103a current should flow upward');
+
+  // Restore 750V third rail -> ACM1 & ACM2 start at 114.5V and reverse-charge GB1/GB2
+  state.has750V = true;
+  runLiveSeconds(0.2);
+
+  assert.equal(state.acm1Running, true);
+  assert.equal(state.acm2Running, true);
+  assert.equal(state.acm1ChargingGB1, true);
+  assert.equal(state.acm2ChargingGB2, true);
+  assert.equal(state.pvl1Voltage, 114.5);
+  assert.ok(state.branchCurrents.KM1_main < -10, 'Wire 103a current should reverse into GB1');
+  assert.ok(state.branchCurrents.GB1 < -10, 'GB1 should absorb charging current');
+  assert.ok(state.branchCurrents.KM2_main < -10, 'Wire 113a current should reverse into GB2');
+  assert.ok(state.branchCurrents.GB2 < -10, 'GB2 should absorb charging current');
+
+  // Trip QF1 -> GB1 charging current drops to ~0 while GB2 continues charging
+  state.breakers.QF1 = false;
+  runLiveSeconds(0.1);
+  assert.equal(state.acm1ChargingGB1, false);
+  assert.ok(Math.abs(state.branchCurrents.GB1) < 1e-4);
+  assert.equal(state.acm2ChargingGB2, true);
+});
+
+test('Note 5 ACM1 fault isolation emerges from VDB1 & VDB9 reverse-bias blocking in Live mode', () => {
+  resetState();
+  state.mode = 'live';
+  state.acm1Fault = true;
+
+  state.sbtPressed = true;
+  runLiveSeconds(1.5);
+  state.sbtPressed = false;
+  runLiveSeconds(3.5);
+
+  assert.equal(state.acm1Running, false);
+  assert.equal(state.acm2Running, true);
+  assert.equal(state.acm1ChargingGB1, false);
+  assert.equal(state.acm2ChargingGB2, true);
+
+  // VDB1 blocks Bus 110 (114.5V) from back-feeding into faulted ACM1 (w103 ≈ 0V)
+  assert.equal(state.diodeStates.VDB1, 'blocking');
+  assert.equal(state.diodeStates.VDB2, 'conducting');
+  assert.ok(state.nodeVoltages.w103 < 1.0);
+  assert.ok(state.nodeVoltages.w110 > 114.0);
+
+  // VDB9 blocks Bus 121 (~114.4V from Sys2) from cross-charging GB1 (110.0V)
+  assert.equal(state.diodeStates.VDB9, 'blocking');
+  assert.equal(state.diodeStates.VDB10, 'conducting');
+  assert.ok(state.branchCurrents.GB1 > -0.05, 'GB1 must not be cross-charged by ACM2');
+  assert.ok(state.branchCurrents.GB2 < -10, 'GB2 should be charged by ACM2');
+});
+
+test('Relay coil open-circuit fault yields zero coil current & flyback diodes block in steady state', () => {
+  resetState();
+  state.mode = 'live';
+  state.relayFaults.KC1.coilFault = true;
+
+  state.sbtPressed = true;
+  runLiveSeconds(1.5);
+
+  assert.equal(state.coils.KC1, false);
+  assert.ok(state.branchCurrents.COIL_KC1 < 1e-5, 'Faulted KC1 coil should draw ~0A');
+  assert.equal(state.coils.KC2, true);
+  assert.ok(state.branchCurrents.COIL_KC2 > 0.1, 'Healthy KC2 coil should draw ~0.11A');
+
+  // All antiparallel flyback diodes must be reverse-biased (blocking) in steady-state DC
+  for (const vdb of ['VDB3', 'VDB4', 'VDB5', 'VDB6', 'VDB7', 'VDB8', 'VDB13', 'VDB14']) {
+    assert.equal(state.diodeStates[vdb], 'blocking', `${vdb} should block in steady-state DC`);
+  }
+});
+
+test('DCCP1 110V->24V converter and 24V load MCBs (QF17, QF241-QF245) solve accurate voltages & currents', () => {
+  resetState();
+  state.mode = 'live';
+
+  state.sbtPressed = true;
+  runLiveSeconds(1.5);
+  state.sbtPressed = false;
+  runLiveSeconds(3.5);
+
+  assert.equal(state.nodes.w209, true);
+  assert.equal(state.nodes.w24v, true);
+  assert.ok(Math.abs(state.nodeVoltages.w24v - 24.0) < 0.2);
+  assert.ok(Math.abs(state.branchCurrents.QF241 - 0.24) < 0.02);
+
+  // Trip QF241 -> only QF241 load current drops to 0A
+  state.breakers.QF241 = false;
+  runLiveSeconds(0.1);
+  assert.ok(Math.abs(state.branchCurrents.QF241) < 1e-5);
+  assert.ok(Math.abs(state.branchCurrents.QF242 - 0.24) < 0.02);
+
+  // Trip QF17 -> DCCP1 input & 24V rail collapse to 0V
+  state.breakers.QF17 = false;
+  runLiveSeconds(0.1);
+  assert.equal(state.nodes.w209, false);
+  assert.equal(state.nodes.w24v, false);
+  assert.ok(state.nodeVoltages.w24v < 0.1);
+});

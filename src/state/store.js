@@ -134,6 +134,11 @@ export function createInitialState() {
       w110b: false, w209: false, w24v: false, wPB01: false
     },
 
+    // Solved DC electrical network telemetry (node voltages, signed branch currents, diode states)
+    nodeVoltages: {},
+    branchCurrents: {},
+    diodeStates: {},
+
     // Miniature Circuit Breakers (all default CLOSED)
     breakers: createInitialBreakers()
   };
@@ -174,6 +179,9 @@ export function clearCircuitNodes() {
   state.acm2ChargingGB2 = false;
   state.pvl1Voltage = 0.0;
   Object.keys(state.nodes).forEach(k => { state.nodes[k] = false; });
+  state.nodeVoltages = {};
+  state.branchCurrents = {};
+  state.diodeStates = {};
 }
 
 export function resetAllGlows() {
