@@ -2,7 +2,22 @@
 // SVG Schematic Primitives (Wires, Bridges, Grounds, MCBs, Diodes, Relays)
 // =========================================================================
 import { SVG_NS } from '../state/constants.js';
+import { state } from '../state/store.js';
 import { schematicVisuals } from './registry.js';
+
+const ACM_VOLTAGE_COLOR_THRESHOLD = 112.0;
+
+function resolveWireColorFn(opts) {
+  if (opts.ground) return () => '#9ca3af';
+  if (typeof opts.colorFn === 'function') return opts.colorFn;
+  if (opts.probe && opts.probe.node) {
+    const nodeKey = opts.probe.node;
+    return () => ((state.nodeVoltages && state.nodeVoltages[nodeKey]) || 0) >= ACM_VOLTAGE_COLOR_THRESHOLD
+      ? '#10b981'
+      : '#f59e0b';
+  }
+  return () => '#f59e0b';
+}
 
 export function el(tag, attrs, parent) {
   const node = document.createElementNS(SVG_NS, tag);
@@ -39,7 +54,7 @@ export function addWire(pts, opts = {}) {
       base, flow,
       evalFn: opts.evalFn,
       flowFn: opts.flowFn || null,
-      colorFn: opts.ground ? () => '#9ca3af' : (opts.colorFn || (() => '#f59e0b')),
+      colorFn: resolveWireColorFn(opts),
       reverseFn: opts.reverseFn || null,
       isGround: !!opts.ground,
       probe: opts.probe || (opts.ground ? { node: 'GND', label: 'Wire 100 (GND)' } : null),

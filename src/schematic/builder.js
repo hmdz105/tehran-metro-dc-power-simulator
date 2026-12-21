@@ -23,9 +23,9 @@ import {
 } from './data/consumerBanks.js';
 import { createSys1Config, createSys2Config } from './data/coreSystems.js';
 
-const isAcmSupplying = () => (state.acm1Running || state.acm2Running) && !(state.mode === 'step' && state.currentStep === 4);
-const dcColor = () => isAcmSupplying() ? '#10b981' : '#f59e0b';
-const dcBranchColor = () => isAcmSupplying() ? '#34d399' : '#fbbf24';
+const ACM_COLOR_THRESHOLD_V = 112.0; // >= 112V (ACM ~114V) -> green; 110V (Battery) -> orange
+const dcColor = null; // Auto-resolved per wire from each wire's own probed node voltage
+const dcBranchColor = () => ((state.nodeVoltages && state.nodeVoltages.w110) || 0) >= ACM_COLOR_THRESHOLD_V ? '#34d399' : '#fbbf24';
 
 const FLOW_MIN_A = 1e-4; // 0.1 mA minimum real current to animate flow
 const branchI = (id) => (state.branchCurrents && state.branchCurrents[id]) || 0;
@@ -344,7 +344,7 @@ function buildCoreSystem(cfg, compLayer, onToggleBreaker, onToggleCoilFault, onT
   const yCoilTop    = yCoilCenter - 15; // 850
   const yCoilBot    = yCoilCenter + 15; // 880
   const yGndRail    = 1040;
-  const sysColor    = () => (state[acmRunKey] && !(state.mode === 'step' && state.currentStep === 4)) ? '#10b981' : '#f59e0b';
+  const sysColor    = null; // Auto-resolved per wire from each wire's own probed node voltage
 
   // 1. Shared Bottom Ground Rail (100) for all 4 relay coils (gray animation toward ground)
   addWire([[xColLatch, yGndRail], [xColKc1, yGndRail]], {
