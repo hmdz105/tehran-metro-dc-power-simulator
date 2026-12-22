@@ -27,12 +27,12 @@ export const steps = [
     }
   },
   {
-    shortLabel: "02 · Press SBT → Coils KC1/KC2 Energize → KC1/KC2 Close (Latch & PB01)",
-    pathLabel: "Bus 121 → SBT → Bus 122 (Left & Right) → Coils KC1/KC2 (Red) → KC1/2 NO Close → 106/116 → 106a/116a + PB01",
+    shortLabel: "02 · Press SBT → Coils KC1/KC2 Energize → KC1/KC2 Close (Latch & PB01/PB02)",
+    pathLabel: "Bus 121 → SBT → Bus 122 (Left & Right) → Coils KC1/KC2 (Red) → KC1/2 NO Close → 106/116 → 106a/116a + PB01/PB02",
     titleEn: "Step 2: SBT Energizes KC1 & KC2 Coils → KC1 & KC2 Contactors Close",
-    descEn: "Pressing SBT sends Bus 121 power into Train Bus 122 (flowing left and right from SBT), energizing relay coils KC1 & KC2 (glowing red) and closing KC1 & KC2 contactors (glowing red), latching KC1/KC2 via 121 → 106/116 → KC5/6 NC → 106a/116a → VDB11/12 and closing PB01 to DX89!",
+    descEn: "Pressing SBT sends Bus 121 power into Train Bus 122 (flowing left and right from SBT), energizing relay coils KC1 & KC2 (glowing red) and closing KC1 & KC2 contactors (glowing red), latching KC1/KC2 via 121 → 106/116 → KC5/6 NC → 106a/116a → VDB11/12 and closing PB01 & PB02 to DX89!",
     titleFa: "گام ۲: فشردن SBT، برقدار شدن بوبین KC1/KC2 و بسته شدن تیغه‌های KC1/KC2",
-    descFa: "با فشردن SBT، جریان در خط 122 به سمت چپ و راست جاری شده و بوبین رله‌های KC1 و KC2 عمل می‌کنند (درخشش قرمز) و تیغه‌های KC1 و KC2 بسته می‌شوند (درخشش قرمز)؛ در نتیجه مدار خودنگهدار (106/116 ← KC5/6 NC ← 106a/116a ← VDB11/12) و خط PB01 به DX89 برقرار می‌شود.",
+    descFa: "با فشردن SBT، جریان در خط 122 به سمت چپ و راست جاری شده و بوبین رله‌های KC1 و KC2 عمل می‌کنند (درخشش قرمز) و تیغه‌های KC1 و KC2 بسته می‌شوند (درخشش قرمز)؛ در نتیجه مدار خودنگهدار (106/116 ← KC5/6 NC ← 106a/116a ← VDB11/12) و خطوط PB01 و PB02 به DX89 برقرار می‌شود.",
     camera: "core",
     apply: (t = STEP_RELAY_DELAY) => {
       steps[0].apply(STEP_RELAY_DELAY);
@@ -55,6 +55,7 @@ export const steps = [
         state.coils.KC2 = resolveCoilState('KC2', state.nodes.w116a);
       }
       state.nodes.wPB01 = state.nodes.w121 && state.contactStates.KC1;
+      state.nodes.wPB02 = state.nodes.w121 && state.contactStates.KC2;
     }
   },
   {
@@ -205,7 +206,8 @@ export const steps = [
       if (state.nodes.w116a) state.coils.KC2 = resolveCoilState('KC2', true);
 
       state.nodes.wPB01 = state.nodes.w121 && state.contactStates.KC1;
-      state.dx89ShutdownRequested = !state.nodes.wPB01 && (state.contactStates.KM1 || state.contactStates.KM2);
+      state.nodes.wPB02 = state.nodes.w121 && state.contactStates.KC2;
+      state.dx89ShutdownRequested = !state.nodes.wPB01 && !state.nodes.wPB02 && (state.contactStates.KM1 || state.contactStates.KM2);
     }
   },
   {
@@ -264,7 +266,7 @@ export const steps = [
       state.contactStates.KM2 = resolveContactState('KM2', state.coils.KM2 || (prevKm2Closed && !kmContactsOpened));
 
       const trainStillPowered = state.contactStates.KM1 || state.contactStates.KM2;
-      state.dx89ShutdownRequested = !state.nodes.wPB01 && trainStillPowered;
+      state.dx89ShutdownRequested = !state.nodes.wPB01 && !state.nodes.wPB02 && trainStillPowered;
       state.vcuAcmShutdown = state.dx89ShutdownRequested && elapsedCount >= 5.0;
 
       state.nodes.w103a = state.nodes.w102 && state.contactStates.KM1;

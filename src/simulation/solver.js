@@ -124,11 +124,11 @@ export function evaluateCircuit(dt) {
     state.kc4Timer = Math.max(0, state.kc4Timer - dt * state.timeScale);
   }
 
-  // 6. DX89 -> MVB -> VCU 5s Software Shutdown Sequence
+  // 6. DX89 -> MVB -> VCU 5s Software Shutdown Sequence (triggers ONLY when BOTH PB01 and PB02 are OFF)
   const prevVcuShutdown = state.vcuAcmShutdown;
-  const wPB01 = solved.nodes.wPB01;
+  const bothPbOff = !solved.nodes.wPB01 && !solved.nodes.wPB02;
   const trainStillPowered = ct.KM1 || ct.KM2;
-  if (!wPB01 && trainStillPowered && (state.kc3Timer > 0 || state.kc4Timer > 0 || state.dx89ShutdownRequested)) {
+  if (bothPbOff && trainStillPowered && (state.kc3Timer > 0 || state.kc4Timer > 0 || state.dx89ShutdownRequested)) {
     state.dx89ShutdownRequested = true;
     state.vcuShutdownElapsed = Math.min(30.0, state.vcuShutdownElapsed + dt * state.timeScale);
     if (state.vcuShutdownElapsed >= 5.0) {

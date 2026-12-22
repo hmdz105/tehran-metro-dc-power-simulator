@@ -7,7 +7,7 @@ const CAMERA_PRESETS = {
   full: { x: 0, y: 0, scale: 1 },
   core: { x: -2100, y: -35, scale: 1.32 },
   startup: { x: -2780, y: -380, scale: 1.68 },
-  shutdown: { x: -3300, y: -1160, scale: 2.0 }
+  shutdown: { x: -2000, y: -1240, scale: 1.9 }
 };
 
 let cam = { x: 0, y: 0, scale: 1 };

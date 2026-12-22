@@ -126,6 +126,7 @@ export function buildDkz11aComponents(inputs) {
     { id: 'KC1_latch', type: 'switch', from: 'w121', to: 'w106', closed: !!contacts.KC1 },
     { id: 'KC1_aux_pb01', type: 'switch', from: 'w121', to: 'wPB01', closed: !!contacts.KC1 },
     { id: 'KC2_latch', type: 'switch', from: 'w121', to: 'w116', closed: !!contacts.KC2 },
+    { id: 'KC2_aux_pb02', type: 'switch', from: 'w121', to: 'wPB02', closed: !!contacts.KC2 },
     { id: 'KC5_nc', type: 'switch', from: 'w106', to: 'w106a', closed: !contacts.KC5 },
     { id: 'KC6_nc', type: 'switch', from: 'w116', to: 'w116a', closed: !contacts.KC6 },
     { id: 'KC3_timed', type: 'switch', from: 'w121', to: 'w107', closed: !!kc3TimedClosed },
@@ -147,12 +148,13 @@ export function buildDkz11aComponents(inputs) {
     { id: 'COIL_KC5', type: 'resistor', from: 'w123', to: 'GND', resistance: coilR('KC5') },
     { id: 'COIL_KC6', type: 'resistor', from: 'w123', to: 'GND', resistance: coilR('KC6') },
 
-    // ---- 9. Real Grounded Loads (Voltmeter PVL1, DCCP1 Input, ACM Control, DX89 Input) ----
+    // ---- 9. Real Grounded Loads (Voltmeter PVL1, DCCP1 Input, ACM Control, DX89 Inputs) ----
     { id: 'LOAD_PVL1', type: 'resistor', from: 'w110b', to: 'GND', resistance: 50000.0 },
     { id: 'LOAD_DCCP1_IN', type: 'resistor', from: 'w209', to: 'GND', resistance: 2000.0 },
     { id: 'LOAD_ACM1_CTRL', type: 'resistor', from: 'w124', to: 'GND', resistance: 5000.0 },
     { id: 'LOAD_ACM2_CTRL', type: 'resistor', from: 'w125', to: 'GND', resistance: 5000.0 },
-    { id: 'LOAD_DX89_PB01', type: 'resistor', from: 'wPB01', to: 'GND', resistance: 10000.0 }
+    { id: 'LOAD_DX89_PB01', type: 'resistor', from: 'wPB01', to: 'GND', resistance: 10000.0 },
+    { id: 'LOAD_DX89_PB02', type: 'resistor', from: 'wPB02', to: 'GND', resistance: 10000.0 }
   ];
 
   // ---- 10. 110VDC Consumer Bank Feeders & Real Grounded MCB Loads ----
@@ -295,7 +297,8 @@ export function solveDkz11aTopology(inputs) {
     w110b: isLive110('w110b'),
     w209: isLive110('w209'),
     w24v: isLive24('w24v'),
-    wPB01: isLive110('wPB01')
+    wPB01: isLive110('wPB01'),
+    wPB02: isLive110('wPB02')
   };
 
   return {

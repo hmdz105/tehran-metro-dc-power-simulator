@@ -249,7 +249,7 @@ test('KCL conservation holds across every junction on Bus 110, Bus 121, and 24A 
   assert.equal(I('VDB10'), 0);
   const kcl121 = I('VDB9') + I('VDB10')
     - I('KC1_aux_pb01') - I('KC1_latch') - I('KC3_timed')
-    - I('KC2_latch') - I('KC4_timed') - I('SBT');
+    - I('KC2_aux_pb02') - I('KC2_latch') - I('KC4_timed') - I('SBT');
   assert.ok(Math.abs(kcl121) < 1e-4, `Bus 121 KCL residual too large: ${kcl121}`);
   const mid121Right = I('VDB9') - I('KC1_aux_pb01') - I('KC1_latch') - I('KC3_timed');
   assert.ok(mid121Right > 0.2, 'Bus 121 parent segment must carry current feeding Sys2 child relays');
@@ -263,6 +263,50 @@ test('KCL conservation holds across every junction on Bus 110, Bus 121, and 24A 
   // 24A bus: segment after QF244 leading to open QF245 must carry exact 0A
   const segToQf245 = I('DCCP1') - I('QF241') - I('QF242') - I('QF243') - I('QF244');
   assert.ok(Math.abs(segToQf245) < 1e-4, `24A segment into open QF245 must be ~0A, got ${segToQf245}`);
+});
+
+test('DX89 sends SHUTDOWN REQ! via MVB only when BOTH PB01 and PB02 are OFF', () => {
+  resetState();
+  state.mode = 'live';
+
+  // Normal start -> both KC1 & KC2 closed -> PB01 & PB02 energized -> no shutdown request
+  state.sbtPressed = true;
+  runLiveSeconds(1.5);
+  state.sbtPressed = false;
+  runLiveSeconds(3.5);
+  assert.equal(state.nodes.wPB01, true);
+  assert.equal(state.nodes.wPB02, true);
+  assert.equal(state.dx89ShutdownRequested, false);
+
+  // Open only PB01 (stuck-open KC1 contact) while PB02 stays ON -> MUST NOT trigger shutdown
+  state.relayFaults.KC1.contactFault = true;
+  state.relayFaults.KC1.contactStuckState = false;
+  runLiveSeconds(0.5);
+  assert.equal(state.nodes.wPB01, false);
+  assert.equal(state.nodes.wPB02, true);
+  assert.equal(state.dx89ShutdownRequested, false, 'DX89 must not trigger when PB02 is still ON');
+
+  // Restore KC1, open only PB02 (stuck-open KC2 contact) while PB01 stays ON -> MUST NOT trigger shutdown
+  state.relayFaults.KC1.contactFault = false;
+  state.relayFaults.KC2.contactFault = true;
+  state.relayFaults.KC2.contactStuckState = false;
+  state.sbtPressed = true;
+  runLiveSeconds(1.0);
+  state.sbtPressed = false;
+  runLiveSeconds(0.5);
+  assert.equal(state.nodes.wPB01, true);
+  assert.equal(state.nodes.wPB02, false);
+  assert.equal(state.dx89ShutdownRequested, false, 'DX89 must not trigger when PB01 is still ON');
+
+  // Press FBT -> both KC1 and KC2 drop out -> BOTH PB01 & PB02 OFF while KM1/KM2 hold -> SHUTDOWN REQ!
+  state.relayFaults.KC2.contactFault = false;
+  state.fbtPressed = true;
+  runLiveSeconds(1.5);
+  state.fbtPressed = false;
+  runLiveSeconds(1.5);
+  assert.equal(state.nodes.wPB01, false);
+  assert.equal(state.nodes.wPB02, false);
+  assert.equal(state.dx89ShutdownRequested, true, 'DX89 must send SHUTDOWN REQ! when both PB01 and PB02 are OFF');
 });
 
 

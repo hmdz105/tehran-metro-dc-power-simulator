@@ -118,10 +118,11 @@ function buildTrainBuses(compLayer, connLayer, sbtOutX, fbtOutX) {
   // Bus 121 (Standby Control): exact KCL segments across every relay drop, VDB9/VDB10, and SBT
   addKclSegmentedBus(BUS_Y[121], [
     { x: 50,          injectFn: () => 0 },
-    { x: 1805 + 50,   injectFn: () => -branchI('KC1_aux_pb01') }, // 1855
+    { x: 1805 + 40,   injectFn: () => -branchI('KC1_aux_pb01') }, // 1845
     { x: 1805 + 135,  injectFn: () => -branchI('KC1_latch') },    // 1940
     { x: 1805 + 340,  injectFn: () => -branchI('KC3_timed') },    // 2145
     { x: 1805 + 520,  injectFn: () => branchI('VDB9') },          // 2325
+    { x: 2580 + 40,   injectFn: () => -branchI('KC2_aux_pb02') }, // 2620
     { x: 2580 + 135,  injectFn: () => -branchI('KC2_latch') },    // 2715
     { x: 2580 + 340,  injectFn: () => -branchI('KC4_timed') },    // 2920
     { x: 2580 + 520,  injectFn: () => branchI('VDB10') },         // 3100
@@ -330,55 +331,20 @@ function buildCoreSystem(cfg, compLayer, onToggleBreaker, onToggleCoilFault, onT
   });
   addGround100(xColKm, yGndRail + 18, '100');
 
-  // 2. Column 1 (System 1): KC1 Aux NO -> PB01 -> DX89 -> MVB -> VCU
+  // 2. Column 1: KC1/KC2 Aux NO contact drop from Bus 121 (feeds PB01 / PB02 into shared DX89)
   const kc1CoilNode = kc1Id === 'KC1' ? 'wKC1_coil' : 'wKC2_coil';
   const sbtIsoBranch = kc1Id === 'KC1' ? 'SBT_ISO1' : 'SBT_ISO2';
-  if (includeDX89) {
-    addWire([[xColAux, BUS_Y[121]], [xColAux, 752]], {
-      junctionStart: true, evalFn: () => state.nodes.w121,
-      flowFn: () => hasBranchFlow('KC1_aux_pb01'),
-      colorFn: dcColor,
-      probe: { node: 'w121', label: 'Bus 121 → KC1 Aux', branch: 'KC1_aux_pb01' }
-    });
-    addArcBridge(xColAux, BUS_Y[122], '#f59e0b');
-    addArcBridge(xColAux, BUS_Y[123], '#f59e0b');
+  const auxContactId = kc1Id === 'KC1' ? 'KC1_aux_pb01' : 'KC2_aux_pb02';
+  addWire([[xColAux, BUS_Y[121]], [xColAux, 752]], {
+    junctionStart: true, evalFn: () => state.nodes.w121,
+    flowFn: () => hasBranchFlow(auxContactId),
+    colorFn: dcColor,
+    probe: { node: 'w121', label: `Bus 121 → ${kc1Id} Aux`, branch: auxContactId }
+  });
+  addArcBridge(xColAux, BUS_Y[122], '#f59e0b');
+  addArcBridge(xColAux, BUS_Y[123], '#f59e0b');
 
-    addContact('KC1_aux_pb01', xColAux, 770, 'KC1', 'NO', 'vertical', false, onToggleContactFault);
-
-    addWire([[xColAux, 788], [xColAux, 1152], [xColAux + 55, 1152]], {
-      evalFn: () => state.nodes.wPB01,
-      flowFn: () => hasBranchFlow('KC1_aux_pb01'),
-      colorFn: dcColor,
-      probe: { node: 'wPB01', label: 'Wire PB01 (KC1 Aux → DX89)', branch: 'KC1_aux_pb01' }
-    });
-    el('text', { x: xColAux + 10, y: 1145, fill: '#22d3ee', 'font-family': 'ui-monospace, monospace', 'font-size': 10.5, 'font-weight': '700' }, compLayer).textContent = 'PB01';
-
-    const dxBox = el('rect', {
-      x: xColAux + 55, y: 1128, width: 112, height: 48, rx: 6,
-      fill: '#0f172a', stroke: '#0284c7', 'stroke-width': 2
-    }, compLayer);
-    el('text', { x: xColAux + 111, y: 1149, 'text-anchor': 'middle', fill: '#38bdf8', 'font-family': 'ui-monospace, monospace', 'font-size': 12, 'font-weight': '700' }, compLayer).textContent = 'DX89 (Sh.89)';
-    const dxTxt = el('text', { x: xColAux + 111, y: 1167, 'text-anchor': 'middle', fill: '#94a3b8', 'font-family': 'ui-monospace, monospace', 'font-size': 9 }, compLayer);
-    dxTxt.textContent = 'PB01: OPEN';
-    cfg.dxBoxEl = dxBox;
-    cfg.dxStatusEl = dxTxt;
-
-    addWire([[xColAux + 167, 1152], [xColAux + 225, 1152]], {
-      evalFn: () => state.dx89ShutdownRequested, colorFn: () => '#06b6d4',
-      probe: { label: 'MVB Data Bus (DX89 → VCU)', statusFn: () => (state.dx89ShutdownRequested ? 'MVB SHUTDOWN SIGNAL' : 'MVB IDLE'), voltageFn: () => (state.dx89ShutdownRequested ? 5.0 : 0.0) }
-    });
-    el('text', { x: xColAux + 196, y: 1145, 'text-anchor': 'middle', fill: '#22d3ee', 'font-family': 'ui-monospace, monospace', 'font-size': 9.5, 'font-weight': '700' }, compLayer).textContent = 'MVB';
-
-    const vcuBox = el('rect', {
-      x: xColAux + 225, y: 1124, width: 195, height: 56, rx: 6,
-      fill: '#0f172a', stroke: '#334155', 'stroke-width': 1.8
-    }, compLayer);
-    el('text', { x: xColAux + 322, y: 1145, 'text-anchor': 'middle', fill: '#e2e8f0', 'font-family': 'ui-monospace, monospace', 'font-size': 11, 'font-weight': '700' }, compLayer).textContent = 'VCU → IDU, DCU/M, DCU/A';
-    const vcuTxt = el('text', { x: xColAux + 322, y: 1166, 'text-anchor': 'middle', fill: '#64748b', 'font-family': 'ui-monospace, monospace', 'font-size': 9.2 }, compLayer);
-    vcuTxt.textContent = 'STANDBY / NORMAL';
-    cfg.vcuBoxEl = vcuBox;
-    cfg.vcuStatusEl = vcuTxt;
-  }
+  addContact(auxContactId, xColAux, 770, kc1Id, 'NO', 'vertical', false, onToggleContactFault);
 
   // 3. Column 2: Self-Latching Loop + Off-Delay Timer KC3/KC4
   addWire([[xColLatch, BUS_Y[121]], [xColLatch, 522]], {
@@ -977,6 +943,94 @@ function buildDrivingCab(compLayer, sbtOutX, callbacks) {
   });
 }
 
+function buildDx89Unit(compLayer, sys1Cfg, sys2Cfg) {
+  const xAux1 = sys1Cfg.baseX + 40; // 1845 (KC1 Aux NO -> PB01)
+  const xAux2 = sys2Cfg.baseX + 40; // 2620 (KC2 Aux NO -> PB02)
+  const xCenter = Math.round((xAux1 + xAux2) / 2); // 2232
+  const yBusIn = 1152;
+  const dxW = 196;
+  const dxH = 56;
+  const dxLeft = xCenter - dxW / 2;   // 2134
+  const dxRight = xCenter + dxW / 2;  // 2330
+  const dxTop = yBusIn - dxH / 2;     // 1124
+  const dxBot = dxTop + dxH;          // 1180
+
+  // Left input: KC1 Aux NO -> PB01 -> DX89
+  addWire([[xAux1, 788], [xAux1, yBusIn], [dxLeft, yBusIn]], {
+    evalFn: () => state.nodes.wPB01,
+    flowFn: () => hasBranchFlow('KC1_aux_pb01'),
+    colorFn: dcColor,
+    probe: { node: 'wPB01', label: 'Wire PB01 (KC1 Aux → DX89)', branch: 'KC1_aux_pb01' }
+  });
+  el('text', {
+    x: dxLeft - 12, y: yBusIn - 8, 'text-anchor': 'end', fill: '#22d3ee',
+    'font-family': 'ui-monospace, monospace', 'font-size': 10.5, 'font-weight': '700'
+  }, compLayer).textContent = 'PB01';
+
+  // Right input: KC2 Aux NO -> PB02 -> DX89
+  addWire([[xAux2, 788], [xAux2, yBusIn], [dxRight, yBusIn]], {
+    evalFn: () => state.nodes.wPB02,
+    flowFn: () => hasBranchFlow('KC2_aux_pb02'),
+    colorFn: dcColor,
+    probe: { node: 'wPB02', label: 'Wire PB02 (KC2 Aux → DX89)', branch: 'KC2_aux_pb02' }
+  });
+  el('text', {
+    x: dxRight + 12, y: yBusIn - 8, 'text-anchor': 'start', fill: '#22d3ee',
+    'font-family': 'ui-monospace, monospace', 'font-size': 10.5, 'font-weight': '700'
+  }, compLayer).textContent = 'PB02';
+
+  // Centered DX89 (Sh.89) Digital Input Unit
+  const dxBox = el('rect', {
+    x: dxLeft, y: dxTop, width: dxW, height: dxH, rx: 6,
+    fill: '#0f172a', stroke: '#0284c7', 'stroke-width': 2
+  }, compLayer);
+  el('text', {
+    x: xCenter, y: dxTop + 22, 'text-anchor': 'middle', fill: '#38bdf8',
+    'font-family': 'ui-monospace, monospace', 'font-size': 12, 'font-weight': '700'
+  }, compLayer).textContent = 'DX89 (Sh.89)';
+  const dxTxt = el('text', {
+    x: xCenter, y: dxTop + 42, 'text-anchor': 'middle', fill: '#94a3b8',
+    'font-family': 'ui-monospace, monospace', 'font-size': 9.2
+  }, compLayer);
+  dxTxt.textContent = 'PB01:OFF · PB02:OFF';
+  sys1Cfg.dxBoxEl = dxBox;
+  sys1Cfg.dxStatusEl = dxTxt;
+
+  // MVB Data Bus down to VCU
+  const vcuTop = 1218;
+  addWire([[xCenter, dxBot], [xCenter, vcuTop]], {
+    evalFn: () => state.dx89ShutdownRequested, colorFn: () => '#06b6d4',
+    probe: {
+      label: 'MVB Data Bus (DX89 → VCU)',
+      statusFn: () => (state.dx89ShutdownRequested ? 'MVB SHUTDOWN SIGNAL' : 'MVB IDLE'),
+      voltageFn: () => (state.dx89ShutdownRequested ? 5.0 : 0.0)
+    }
+  });
+  el('text', {
+    x: xCenter + 10, y: dxBot + 24, 'text-anchor': 'start', fill: '#22d3ee',
+    'font-family': 'ui-monospace, monospace', 'font-size': 9.5, 'font-weight': '700'
+  }, compLayer).textContent = 'MVB';
+
+  // VCU Box centered below DX89
+  const vcuW = 216;
+  const vcuH = 56;
+  const vcuBox = el('rect', {
+    x: xCenter - vcuW / 2, y: vcuTop, width: vcuW, height: vcuH, rx: 6,
+    fill: '#0f172a', stroke: '#334155', 'stroke-width': 1.8
+  }, compLayer);
+  el('text', {
+    x: xCenter, y: vcuTop + 22, 'text-anchor': 'middle', fill: '#e2e8f0',
+    'font-family': 'ui-monospace, monospace', 'font-size': 11, 'font-weight': '700'
+  }, compLayer).textContent = 'VCU → IDU, DCU/M, DCU/A';
+  const vcuTxt = el('text', {
+    x: xCenter, y: vcuTop + 42, 'text-anchor': 'middle', fill: '#64748b',
+    'font-family': 'ui-monospace, monospace', 'font-size': 9.2
+  }, compLayer);
+  vcuTxt.textContent = 'STANDBY / NORMAL';
+  sys1Cfg.vcuBoxEl = vcuBox;
+  sys1Cfg.vcuStatusEl = vcuTxt;
+}
+
 export function buildSchematic(callbacks) {
   const baseLayer = document.getElementById('layer-wires-base');
   const flowLayer = document.getElementById('layer-wires-flow');
@@ -1002,12 +1056,14 @@ export function buildSchematic(callbacks) {
   buildConsumerBank('FEEDER_MA', MA_BANK.xFeed, MA_BANK.columns, callbacks.onToggleBreaker);
   buildConsumerBank('FEEDER_T1', T1_T2_BANK.xFeed, T1_T2_BANK.columns, callbacks.onToggleBreaker);
 
-  // C. T1/T2 Core Systems: System 1 (GB1/ACM1) & System 2 (GB2/ACM2)
+  // C. T1/T2 Core Systems: System 1 (GB1/ACM1) & System 2 (GB2/ACM2) + Shared Dual-Input DX89
   schematicVisuals.sys1Cfg = createSys1Config();
   buildCoreSystem(schematicVisuals.sys1Cfg, compLayer, callbacks.onToggleBreaker, callbacks.onToggleCoilFault, callbacks.onToggleContactFault);
 
   schematicVisuals.sys2Cfg = createSys2Config();
   buildCoreSystem(schematicVisuals.sys2Cfg, compLayer, callbacks.onToggleBreaker, callbacks.onToggleCoilFault, callbacks.onToggleContactFault);
+
+  buildDx89Unit(compLayer, schematicVisuals.sys1Cfg, schematicVisuals.sys2Cfg);
 
   // D. Mc1/Mc2 Driving Cab (SBT, FBT, PVL1, DCCP1 + 24VDC Loads) & 110VDC Bank
   buildDrivingCab(compLayer, sbtOutX, callbacks);

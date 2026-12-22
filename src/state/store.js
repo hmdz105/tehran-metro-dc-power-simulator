@@ -131,7 +131,7 @@ export function createInitialState() {
       w116: false, w116a: false, w117: false,
       w103a: false, w113a: false, w103: false, w113: false,
       w110: false, w124: false, w125: false,
-      w110b: false, w209: false, w24v: false, wPB01: false
+      w110b: false, w209: false, w24v: false, wPB01: false, wPB02: false
     },
 
     // Solved DC electrical network telemetry (node voltages, signed branch currents, diode states)

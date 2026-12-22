@@ -8,6 +8,7 @@ import { schematicVisuals } from '../schematic/registry.js';
 const CONTACT_TO_RELAY = {
   KC1_latch: 'KC1',
   KC1_aux_pb01: 'KC1',
+  KC2_aux_pb02: 'KC2',
   KC2_latch: 'KC2',
   KC5_nc: 'KC5',
   KC6_nc: 'KC6',
@@ -124,6 +125,7 @@ export function renderVisuals() {
   const contactClosedMap = {
     KC1_latch: ct.KC1,
     KC1_aux_pb01: ct.KC1,
+    KC2_aux_pb02: ct.KC2,
     KC2_latch: ct.KC2,
     KC5_nc: !ct.KC5,
     KC6_nc: !ct.KC6,
@@ -258,9 +260,15 @@ export function renderVisuals() {
   // 8. Update DX89 & VCU Boxes
   if (sys1Cfg && sys1Cfg.dxBoxEl) {
     const dxOn = state.dx89ShutdownRequested;
-    sys1Cfg.dxBoxEl.setAttribute('stroke', dxOn ? '#22d3ee' : (state.nodes.wPB01 ? '#10b981' : '#0284c7'));
-    sys1Cfg.dxStatusEl.setAttribute('fill', dxOn ? '#67e8f9' : (state.nodes.wPB01 ? '#34d399' : '#94a3b8'));
-    sys1Cfg.dxStatusEl.textContent = dxOn ? 'SHUTDOWN REQ!' : (state.nodes.wPB01 ? 'PB01: CLOSED' : 'PB01: OPEN');
+    const pb1 = !!state.nodes.wPB01;
+    const pb2 = !!state.nodes.wPB02;
+    const anyPb = pb1 || pb2;
+    const bothPb = pb1 && pb2;
+    sys1Cfg.dxBoxEl.setAttribute('stroke', dxOn ? '#22d3ee' : (bothPb ? '#10b981' : (anyPb ? '#f59e0b' : '#0284c7')));
+    sys1Cfg.dxStatusEl.setAttribute('fill', dxOn ? '#67e8f9' : (bothPb ? '#34d399' : (anyPb ? '#fbbf24' : '#94a3b8')));
+    sys1Cfg.dxStatusEl.textContent = dxOn
+      ? 'SHUTDOWN REQ!'
+      : `PB01:${pb1 ? 'ON' : 'OFF'} · PB02:${pb2 ? 'ON' : 'OFF'}`;
 
     sys1Cfg.vcuBoxEl.setAttribute('stroke', dxOn ? '#22d3ee' : '#334155');
     sys1Cfg.vcuStatusEl.setAttribute('fill', state.vcuAcmShutdown ? '#fbbf24' : (dxOn ? '#67e8f9' : '#64748b'));
@@ -321,15 +329,20 @@ export function renderVisuals() {
   }
   const teleDx = document.getElementById('tele-dx89');
   if (teleDx) {
+    const pb1 = !!state.nodes.wPB01;
+    const pb2 = !!state.nodes.wPB02;
     if (state.vcuAcmShutdown) {
       teleDx.textContent = 'VCU STOPPED ACMs';
       teleDx.style.color = '#fbbf24';
     } else if (state.dx89ShutdownRequested) {
       teleDx.textContent = 'MVB SHUTDOWN';
       teleDx.style.color = '#22d3ee';
-    } else if (state.nodes.wPB01) {
-      teleDx.textContent = 'PB01 CLOSED';
+    } else if (pb1 && pb2) {
+      teleDx.textContent = 'PB01 & PB02 ON';
       teleDx.style.color = '#34d399';
+    } else if (pb1 || pb2) {
+      teleDx.textContent = pb1 ? 'PB01 ON · PB02 OFF' : 'PB01 OFF · PB02 ON';
+      teleDx.style.color = '#fbbf24';
     } else {
       teleDx.textContent = 'STANDBY';
       teleDx.style.color = '#94a3b8';
