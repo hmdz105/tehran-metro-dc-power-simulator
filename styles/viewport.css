@@ -207,6 +207,7 @@ svg text.editable-label.label-dragging-active {
 }
 #label-editor-input {
   width: 190px;
+  min-height: 38px;
   padding: 5px 8px;
   border-radius: 6px;
   border: 1px solid var(--border);
@@ -214,6 +215,8 @@ svg text.editable-label.label-dragging-active {
   color: #f8fafc;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 12px;
+  line-height: 1.3;
+  resize: none;
   outline: none;
   user-select: text;
   -webkit-user-select: text;

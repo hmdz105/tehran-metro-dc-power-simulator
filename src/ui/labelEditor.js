@@ -1,6 +1,7 @@
 // =========================================================================
 // Editable Schematic Labels with Offline localStorage Persistence
 // =========================================================================
+import { SVG_NS } from '../state/constants.js';
 import { schematicVisuals } from '../schematic/registry.js';
 
 const STORAGE_KEY = 'dkz11a_custom_labels_v1';
@@ -11,6 +12,36 @@ let moveMode = false;
 let activeLabelEl = null;
 let dragState = null;
 const labelRegistry = new Map(); // key -> SVGTextElement
+
+function getLabelText(node) {
+  if (!node) return '';
+  if (typeof node.dataset.labelText === 'string') return node.dataset.labelText;
+  const tspans = node.querySelectorAll ? node.querySelectorAll('tspan') : [];
+  if (tspans.length > 0) {
+    return Array.from(tspans, t => t.textContent || '').join('\n');
+  }
+  return node.textContent || '';
+}
+
+function setLabelText(node, rawText) {
+  if (!node) return;
+  const normalized = String(rawText ?? '').replace(/\r\n?/g, '\n');
+  node.dataset.labelText = normalized;
+  const lines = normalized.split('\n');
+  if (lines.length <= 1) {
+    node.textContent = normalized;
+    return;
+  }
+  node.textContent = '';
+  const xAttr = node.getAttribute('x') ?? '0';
+  lines.forEach((line, idx) => {
+    const tspan = document.createElementNS(SVG_NS, 'tspan');
+    tspan.setAttribute('x', xAttr);
+    tspan.setAttribute('dy', idx === 0 ? '0' : '1.2em');
+    tspan.textContent = line;
+    node.appendChild(tspan);
+  });
+}
 
 function getDynamicTextNodes() {
   const dyn = new Set();
@@ -94,7 +125,7 @@ function collectCurrentOverrides() {
   const overrides = {};
   labelRegistry.forEach((node, key) => {
     const def = node.dataset.defaultText || '';
-    const cur = node.textContent || '';
+    const cur = getLabelText(node);
     if (cur !== def) {
       overrides[key] = cur;
     }
@@ -172,7 +203,7 @@ export function downloadEditedHtml() {
   });
 
   // Clear dynamically built SVG layers so buildSchematic() recreates them cleanly on open
-  ['#layer-wires-base', '#layer-wires-flow', '#layer-connectors', '#layer-components'].forEach(sel => {
+  ['#layer-wires-base', '#layer-wires-flow', '#layer-connectors', '#layer-components', '#layer-probe'].forEach(sel => {
     const layer = docClone.querySelector(sel);
     if (layer) layer.innerHTML = '';
   });
@@ -182,6 +213,7 @@ export function downloadEditedHtml() {
     t.textContent = t.getAttribute('data-default-text') || '';
     t.removeAttribute('data-label-key');
     t.removeAttribute('data-default-text');
+    t.removeAttribute('data-label-text');
     t.removeAttribute('data-dx');
     t.removeAttribute('data-dy');
     t.removeAttribute('transform');
@@ -207,7 +239,7 @@ export function downloadEditedHtml() {
 
 export function resetAllLabels() {
   labelRegistry.forEach((node) => {
-    node.textContent = node.dataset.defaultText || '';
+    setLabelText(node, node.dataset.defaultText || '');
     node.classList.remove('label-customized');
     applyLabelPosition(node, 0, 0);
   });
@@ -229,8 +261,8 @@ function closePopover() {
 function commitPopover() {
   const input = document.getElementById('label-editor-input');
   if (!activeLabelEl || !input) return;
-  const nextVal = input.value;
-  activeLabelEl.textContent = nextVal;
+  const nextVal = input.value.replace(/\r\n?/g, '\n');
+  setLabelText(activeLabelEl, nextVal);
   const isCustom = nextVal !== (activeLabelEl.dataset.defaultText || '');
   activeLabelEl.classList.toggle('label-customized', isCustom);
   saveAllLabels();
@@ -240,7 +272,7 @@ function commitPopover() {
 function resetSingleLabel() {
   if (!activeLabelEl) return;
   const def = activeLabelEl.dataset.defaultText || '';
-  activeLabelEl.textContent = def;
+  setLabelText(activeLabelEl, def);
   activeLabelEl.classList.remove('label-customized');
   applyLabelPosition(activeLabelEl, 0, 0);
   saveAllLabels();
@@ -257,7 +289,7 @@ function openPopoverFor(textEl) {
   activeLabelEl = textEl;
   activeLabelEl.classList.add('label-editing-active');
 
-  input.value = textEl.textContent || '';
+  input.value = getLabelText(textEl);
   pop.classList.remove('hidden');
 
   const vpRect = vp.getBoundingClientRect();
@@ -384,7 +416,7 @@ export function initLabelEditor() {
     labelRegistry.set(key, node);
 
     if (Object.prototype.hasOwnProperty.call(saved, key)) {
-      node.textContent = saved[key];
+      setLabelText(node, saved[key]);
       if (saved[key] !== defaultText) {
         node.classList.add('label-customized');
       }
@@ -483,8 +515,13 @@ export function initLabelEditor() {
   if (cancelBtn) cancelBtn.addEventListener('click', closePopover);
   if (input) {
     input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); commitPopover(); }
-      else if (e.key === 'Escape') { e.preventDefault(); closePopover(); }
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        commitPopover();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        closePopover();
+      }
     });
   }
 
