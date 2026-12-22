@@ -2,7 +2,22 @@
 // SVG Schematic Primitives (Wires, Bridges, Grounds, MCBs, Diodes, Relays)
 // =========================================================================
 import { SVG_NS } from '../state/constants.js';
+import { state } from '../state/store.js';
 import { schematicVisuals } from './registry.js';
+
+const ACM_VOLTAGE_COLOR_THRESHOLD = 112.0;
+
+function resolveWireColorFn(opts) {
+  if (opts.ground) return () => '#9ca3af';
+  if (typeof opts.colorFn === 'function') return opts.colorFn;
+  if (opts.probe && opts.probe.node) {
+    const nodeKey = opts.probe.node;
+    return () => ((state.nodeVoltages && state.nodeVoltages[nodeKey]) || 0) >= ACM_VOLTAGE_COLOR_THRESHOLD
+      ? '#10b981'
+      : '#f59e0b';
+  }
+  return () => '#f59e0b';
+}
 
 export function el(tag, attrs, parent) {
   const node = document.createElementNS(SVG_NS, tag);
@@ -26,6 +41,7 @@ export function addWire(pts, opts = {}) {
   }, baseLayer);
 
   let flow = null;
+  let wireEntry = null;
   if (typeof opts.evalFn === 'function') {
     flow = el('path', {
       d, fill: 'none',
@@ -34,13 +50,32 @@ export function addWire(pts, opts = {}) {
       'stroke-linecap': 'round', 'stroke-linejoin': 'round',
       visibility: 'hidden'
     }, flowLayer);
-    schematicVisuals.wireElements.push({
+    wireEntry = {
       base, flow,
       evalFn: opts.evalFn,
-      colorFn: opts.ground ? () => '#9ca3af' : (opts.colorFn || (() => '#f59e0b')),
+      flowFn: opts.flowFn || null,
+      colorFn: resolveWireColorFn(opts),
       reverseFn: opts.reverseFn || null,
-      isGround: !!opts.ground
-    });
+      isGround: !!opts.ground,
+      probe: opts.probe || (opts.ground ? { node: 'GND', label: 'Wire 100 (GND)' } : null),
+      hitPath: null
+    };
+    schematicVisuals.wireElements.push(wireEntry);
+  }
+
+  // Transparent wide hit-target path for the interactive Voltage Probe tool
+  const probeLayer = document.getElementById('layer-probe');
+  if (probeLayer && wireEntry) {
+    const idx = schematicVisuals.wireElements.length - 1;
+    const hitPath = el('path', {
+      d, fill: 'none',
+      stroke: 'transparent',
+      'stroke-width': 14,
+      'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+      class: 'wire-probe-hit',
+      'data-wire-idx': idx
+    }, probeLayer);
+    wireEntry.hitPath = hitPath;
   }
 
   const connLayer = document.getElementById('layer-connectors');

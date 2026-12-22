@@ -33,18 +33,26 @@ export function renderVisuals() {
     cab24LoadBoxes
   } = schematicVisuals;
 
-  // 1. Update Animated Wires
+  // 1. Update Wires (Static Voltage Color vs Animated Current Flow)
   for (let i = 0; i < wireElements.length; i++) {
     const w = wireElements[i];
-    const active = !!w.evalFn();
-    if (active) {
+    const energized = !!w.evalFn();
+    const flowing = w.flowFn ? !!w.flowFn() : energized;
+    if (energized) {
       const col = w.colorFn();
-      const rev = w.reverseFn ? !!w.reverseFn() : false;
-      w.base.setAttribute('stroke', w.isGround ? '#64748b' : col);
-      w.base.setAttribute('opacity', w.isGround ? '0.65' : '0.42');
-      w.flow.setAttribute('stroke', col);
-      w.flow.setAttribute('visibility', 'visible');
-      w.flow.setAttribute('class', rev ? 'wire-flow-rev' : 'wire-flow');
+      if (flowing) {
+        const rev = w.reverseFn ? !!w.reverseFn() : false;
+        w.base.setAttribute('stroke', w.isGround ? '#64748b' : col);
+        w.base.setAttribute('opacity', w.isGround ? '0.65' : '0.42');
+        w.flow.setAttribute('stroke', col);
+        w.flow.setAttribute('visibility', 'visible');
+        w.flow.setAttribute('class', rev ? 'wire-flow-rev' : 'wire-flow');
+      } else {
+        // Open-circuit energized branch: static voltage potential only, ZERO current animation
+        w.base.setAttribute('stroke', w.isGround ? '#475569' : col);
+        w.base.setAttribute('opacity', w.isGround ? '1' : '0.88');
+        w.flow.setAttribute('visibility', 'hidden');
+      }
     } else {
       w.base.setAttribute('stroke', w.isGround ? '#475569' : '#334155');
       w.base.setAttribute('opacity', '1');

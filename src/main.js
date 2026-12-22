@@ -6,6 +6,7 @@ import { buildSchematic } from './schematic/builder.js';
 import { renderVisuals } from './renderer/visualRenderer.js';
 import { setCamera, setupPanZoom, syncAutoFocusUI } from './ui/camera.js';
 import { initLabelEditor } from './ui/labelEditor.js';
+import { initVoltageProbe, updateVoltageProbeReadout } from './ui/voltageProbe.js';
 import {
   populateStepSelector,
   buildMcbControlGrid,
@@ -28,6 +29,7 @@ function animationLoop(now) {
   lastTime = now;
   evaluateCircuit(dt);
   renderVisuals();
+  updateVoltageProbeReadout();
   requestAnimationFrame(animationLoop);
 }
 
@@ -43,6 +45,7 @@ function initApp() {
     onReleaseFBT: releaseFBT
   });
   initLabelEditor();
+  initVoltageProbe();
   buildMcbControlGrid();
   buildRelayFaultGrid();
   setupPanZoom();
