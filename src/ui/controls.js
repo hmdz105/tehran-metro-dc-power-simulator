@@ -2,7 +2,7 @@
 // UI Controls, Step/Play Controller, Cab Buttons, Faults & Keyboard Bindings
 // =========================================================================
 import { RELAY_IDS, STEP_RELAY_DELAY, MCB_QUICK_CONTROLS } from '../state/constants.js';
-import { state, clearCircuitNodes, resetAllGlows, updateRelayGlowEffects } from '../state/store.js';
+import { state, createInitialBreakers, isRelayContactClosed, clearCircuitNodes, resetAllGlows, updateRelayGlowEffects } from '../state/store.js';
 import { steps } from '../simulation/steps.js';
 import { triggerFlybackIfDropped } from '../simulation/solver.js';
 import { renderVisuals } from '../renderer/visualRenderer.js';
@@ -184,18 +184,66 @@ export function toggleBreaker(id) {
   renderVisuals();
 }
 
-function getEffectiveContactActuated(id) {
-  const f = state.relayFaults[id];
-  if (f && f.contactFault) return !!f.contactStuckState;
+function getNormalActuated(id) {
   if (id === 'KC3') return !!(state.contactStates.KC3 || state.kc3Timer > 0);
   if (id === 'KC4') return !!(state.contactStates.KC4 || state.kc4Timer > 0);
   return !!state.contactStates[id];
 }
 
 export function isContactPhysicallyClosed(id) {
-  const actuated = getEffectiveContactActuated(id);
+  return isRelayContactClosed(id);
+}
+
+/**
+ * Sets a contactor physically CLOSED or OPEN:
+ * - If STUCK (contactFault=true): updates the stuck position directly.
+ * - If UNSTUCK (contactFault=false): flips contactInverted (default NO <-> NC)
+ *   so the contact immediately takes the requested Close/Open position while
+ *   continuing to respond inversely to its coil!
+ */
+export function setContactPosition(id, wantClosed) {
+  const f = state.relayFaults[id];
+  if (!f) return;
   const isNc = id === 'KC5' || id === 'KC6';
-  return isNc ? !actuated : actuated;
+
+  if (f.contactFault) {
+    f.contactStuckState = isNc ? !wantClosed : !!wantClosed;
+    state.contactStates[id] = !!f.contactStuckState;
+    state.contactPendingTimers[id] = 0;
+  } else {
+    const normalAct = getNormalActuated(id);
+    const normalClosed = isNc ? !normalAct : normalAct;
+    f.contactInverted = (normalClosed !== !!wantClosed);
+  }
+
+  buildRelayFaultGrid();
+  if (state.mode === 'step') {
+    steps[state.currentStep].apply(state.stepElapsed);
+  }
+  renderVisuals();
+}
+
+export function toggleContactStuck(id) {
+  const f = state.relayFaults[id];
+  if (!f) return;
+  const isNc = id === 'KC5' || id === 'KC6';
+
+  if (!f.contactFault) {
+    // Freeze in exact current physical position
+    const curClosed = isRelayContactClosed(id);
+    f.contactStuckState = isNc ? !curClosed : curClosed;
+    f.contactFault = true;
+    state.contactStates[id] = !!f.contactStuckState;
+    state.contactPendingTimers[id] = 0;
+  } else {
+    f.contactFault = false;
+  }
+
+  buildRelayFaultGrid();
+  if (state.mode === 'step') {
+    steps[state.currentStep].apply(state.stepElapsed);
+  }
+  renderVisuals();
 }
 
 export function setContactFaultMode(id, mode) {
@@ -205,12 +253,15 @@ export function setContactFaultMode(id, mode) {
 
   if (mode === 'normal') {
     f.contactFault = false;
+    f.contactInverted = false;
   } else if (mode === 'stuck-current') {
-    f.contactStuckState = getEffectiveContactActuated(id);
+    const curClosed = isRelayContactClosed(id);
+    f.contactStuckState = isNc ? !curClosed : curClosed;
     f.contactFault = true;
     state.contactPendingTimers[id] = 0;
   } else if (mode === 'toggle-stuck') {
-    f.contactStuckState = !getEffectiveContactActuated(id);
+    const nextClosed = !isRelayContactClosed(id);
+    f.contactStuckState = isNc ? !nextClosed : nextClosed;
     f.contactFault = true;
     state.contactPendingTimers[id] = 0;
   } else if (mode === 'stuck-on') {
@@ -247,11 +298,11 @@ export function openContactFaultMenu(id, clientX, clientY) {
   const f = state.relayFaults[id];
   if (!f) return;
 
-  const isNc = id === 'KC5' || id === 'KC6';
-  const roleTag = isNc ? 'NC' : (id === 'KC3' || id === 'KC4' ? '30s NO' : (id.startsWith('KM') ? 'MAIN NO' : 'NO'));
-  const physClosed = isContactPhysicallyClosed(id);
-  const curLabel = physClosed ? 'CLOSED (ON)' : 'OPEN (OFF)';
-  const flippedLabel = physClosed ? 'OPEN (OFF)' : 'CLOSED (ON)';
+  const isDefaultNc = id === 'KC5' || id === 'KC6';
+  const effNc = f.contactInverted ? !isDefaultNc : isDefaultNc;
+  const roleTag = effNc ? (f.contactInverted ? 'NC*' : 'NC') : (f.contactInverted ? 'NO*' : (id === 'KC3' || id === 'KC4' ? '30s NO' : (id.startsWith('KM') ? 'MAIN NO' : 'NO')));
+  const physClosed = isRelayContactClosed(id);
+  const isStuck = !!f.contactFault;
 
   const menu = document.createElement('div');
   menu.id = 'contact-fault-menu';
@@ -260,47 +311,39 @@ export function openContactFaultMenu(id, clientX, clientY) {
 
   const hdr = document.createElement('div');
   hdr.className = 'cfm-header';
-  hdr.innerHTML = `<span>${id} <small>(${roleTag})</small></span><span class="cfm-pill ${f.contactFault ? 'fault' : (physClosed ? 'on' : 'off')}">${f.contactFault ? (physClosed ? 'STUCK ON' : 'STUCK OFF') : (physClosed ? 'ON' : 'OFF')}</span>`;
+  hdr.innerHTML = `<span>${id} <small>(${roleTag})</small></span><span style="display:inline-flex;align-items:center;gap:5px;"><span class="cfm-pill ${isStuck ? 'fault' : (physClosed ? 'on' : 'off')}">${physClosed ? 'CLOSED' : 'OPEN'}</span><button type="button" class="cfm-close" title="Close">✕</button></span>`;
+  hdr.querySelector('.cfm-close').addEventListener('click', closeContactFaultMenu);
   menu.appendChild(hdr);
 
-  const addAction = (text, cls, onClick, disabled = false) => {
-    const btn = document.createElement('button');
-    btn.className = `cfm-btn font-mono-tech ${cls}`;
-    btn.textContent = text;
-    btn.disabled = disabled;
-    btn.addEventListener('click', () => {
-      onClick();
-      closeContactFaultMenu();
-    });
-    menu.appendChild(btn);
-  };
+  const btnClose = document.createElement('button');
+  btnClose.className = `cfm-btn font-mono-tech${physClosed ? ' cfm-active' : ''}`;
+  btnClose.textContent = '1- Close';
+  btnClose.title = isStuck ? `Set ${id} stuck CLOSED` : `Close ${id} contactor (inverts default NO/NC if needed)`;
+  btnClose.addEventListener('click', () => {
+    setContactPosition(id, true);
+    openContactFaultMenu(id, clientX, clientY);
+  });
+  menu.appendChild(btnClose);
 
-  addAction(
-    `🔒 Stuck Here · ${curLabel}`,
-    'cfm-stuck-cur',
-    () => setContactFaultMode(id, 'stuck-current')
-  );
-  addAction(
-    `⚡ Toggle & Stuck · ${flippedLabel}`,
-    'cfm-toggle-stuck',
-    () => setContactFaultMode(id, 'toggle-stuck')
-  );
-  addAction(
-    '✓ Restore Normal (Follow Coil)',
-    'cfm-normal',
-    () => setContactFaultMode(id, 'normal'),
-    !f.contactFault
-  );
+  const btnOpen = document.createElement('button');
+  btnOpen.className = `cfm-btn font-mono-tech${!physClosed ? ' cfm-active' : ''}`;
+  btnOpen.textContent = '2- Open';
+  btnOpen.title = isStuck ? `Set ${id} stuck OPEN` : `Open ${id} contactor (inverts default NO/NC if needed)`;
+  btnOpen.addEventListener('click', () => {
+    setContactPosition(id, false);
+    openContactFaultMenu(id, clientX, clientY);
+  });
+  menu.appendChild(btnOpen);
 
-  const sep = document.createElement('div');
-  sep.className = 'cfm-sep';
-  menu.appendChild(sep);
-
-  addAction(
-    f.coilFault ? '✓ Clear Coil Fault' : '🔥 Inject Coil Open Fault',
-    f.coilFault ? 'cfm-normal' : 'cfm-coil',
-    () => toggleCoilFault(id)
-  );
+  const btnStuck = document.createElement('button');
+  btnStuck.className = `cfm-btn font-mono-tech ${isStuck ? 'cfm-state-stuck' : 'cfm-state-unstuck'}`;
+  btnStuck.textContent = isStuck ? '3- STUCK' : '3- UNSTUCK';
+  btnStuck.title = isStuck ? `Click to UNSTUCK ${id} (resume coil control)` : `Click to STUCK ${id} in its current position`;
+  btnStuck.addEventListener('click', () => {
+    toggleContactStuck(id);
+    openContactFaultMenu(id, clientX, clientY);
+  });
+  menu.appendChild(btnStuck);
 
   document.body.appendChild(menu);
   activeFaultMenuEl = menu;
@@ -324,17 +367,18 @@ export function buildRelayFaultGrid() {
 
   RELAY_IDS.forEach(id => {
     const f = state.relayFaults[id];
-    const isNc = id === 'KC5' || id === 'KC6';
-    const physClosed = isContactPhysicallyClosed(id);
-    if (f.coilFault || f.contactFault) anyFault = true;
+    const isDefaultNc = id === 'KC5' || id === 'KC6';
+    const effNc = f.contactInverted ? !isDefaultNc : isDefaultNc;
+    const physClosed = isRelayContactClosed(id);
+    if (f.coilFault || f.contactFault || f.contactInverted) anyFault = true;
 
     const cell = document.createElement('div');
     cell.className = 'relay-fault-cell font-mono-tech';
 
     const hdr = document.createElement('div');
     hdr.className = 'relay-fault-hdr';
-    const roleTag = isNc ? 'NC' : (id === 'KC3' || id === 'KC4' ? '30s' : (id.startsWith('KM') ? 'MAIN' : 'NO'));
-    hdr.innerHTML = `<span>${id} <span style="font-size:9px;color:#64748b;">${roleTag}</span></span><span id="rf-live-${id}" class="rf-live-pill ${f.contactFault ? 'fault' : (physClosed ? 'on' : 'off')}">${physClosed ? 'ON' : 'OFF'}</span>`;
+    const roleTag = effNc ? (f.contactInverted ? 'NC*' : 'NC') : (f.contactInverted ? 'NO*' : (id === 'KC3' || id === 'KC4' ? '30s' : (id.startsWith('KM') ? 'MAIN' : 'NO')));
+    hdr.innerHTML = `<span>${id} <span style="font-size:9px;color:${f.contactInverted ? '#38bdf8' : '#64748b'};">${roleTag}</span></span><span id="rf-live-${id}" class="rf-live-pill ${f.contactFault ? 'fault' : (physClosed ? 'on' : 'off')}">${physClosed ? 'CLOSED' : 'OPEN'}</span>`;
     cell.appendChild(hdr);
 
     const topRow = document.createElement('div');
@@ -347,41 +391,31 @@ export function buildRelayFaultGrid() {
     coilBtn.addEventListener('click', () => toggleCoilFault(id));
     topRow.appendChild(coilBtn);
 
-    const flipBtn = document.createElement('button');
-    flipBtn.className = 'rf-btn flip-btn font-mono-tech';
-    flipBtn.textContent = '⚡ Flip & Stick';
-    flipBtn.title = `Toggle ${id} contactor position and lock it stuck`;
-    flipBtn.addEventListener('click', () => setContactFaultMode(id, 'toggle-stuck'));
-    topRow.appendChild(flipBtn);
+    const stuckBtn = document.createElement('button');
+    stuckBtn.className = `rf-btn font-mono-tech ${f.contactFault ? 'state-stuck' : 'state-unstuck'}`;
+    stuckBtn.textContent = f.contactFault ? 'STUCK' : 'UNSTUCK';
+    stuckBtn.title = f.contactFault ? `Click to UNSTUCK ${id}` : `Click to STUCK ${id} in current position`;
+    stuckBtn.addEventListener('click', () => toggleContactStuck(id));
+    topRow.appendChild(stuckBtn);
 
     cell.appendChild(topRow);
 
     const contactRow = document.createElement('div');
-    contactRow.className = 'relay-fault-contact-row';
+    contactRow.className = 'relay-fault-btns';
 
-    const stuckOnActive = f.contactFault && physClosed;
-    const stuckOffActive = f.contactFault && !physClosed;
+    const closeBtn = document.createElement('button');
+    closeBtn.className = `rf-btn font-mono-tech${physClosed ? ' active-pos' : ''}`;
+    closeBtn.textContent = 'Close';
+    closeBtn.title = f.contactFault ? `Set ${id} stuck CLOSED` : `Close ${id} (changes default NO/NC if needed)`;
+    closeBtn.addEventListener('click', () => setContactPosition(id, true));
+    contactRow.appendChild(closeBtn);
 
-    const okBtn = document.createElement('button');
-    okBtn.className = `rf-btn font-mono-tech${!f.contactFault ? ' active-ok' : ''}`;
-    okBtn.textContent = 'OK';
-    okBtn.title = `Restore normal ${id} contactor operation`;
-    okBtn.addEventListener('click', () => setContactFaultMode(id, 'normal'));
-    contactRow.appendChild(okBtn);
-
-    const onBtn = document.createElement('button');
-    onBtn.className = `rf-btn font-mono-tech${stuckOnActive ? ' contact-fault' : ''}`;
-    onBtn.textContent = 'Stuck ON';
-    onBtn.title = `Force & stick ${id} contactor CLOSED (ON)`;
-    onBtn.addEventListener('click', () => setContactFaultMode(id, 'stuck-on'));
-    contactRow.appendChild(onBtn);
-
-    const offBtn = document.createElement('button');
-    offBtn.className = `rf-btn font-mono-tech${stuckOffActive ? ' contact-fault' : ''}`;
-    offBtn.textContent = 'Stuck OFF';
-    offBtn.title = `Force & stick ${id} contactor OPEN (OFF)`;
-    offBtn.addEventListener('click', () => setContactFaultMode(id, 'stuck-off'));
-    contactRow.appendChild(offBtn);
+    const openBtn = document.createElement('button');
+    openBtn.className = `rf-btn font-mono-tech${!physClosed ? ' active-pos' : ''}`;
+    openBtn.textContent = 'Open';
+    openBtn.title = f.contactFault ? `Set ${id} stuck OPEN` : `Open ${id} (changes default NO/NC if needed)`;
+    openBtn.addEventListener('click', () => setContactPosition(id, false));
+    contactRow.appendChild(openBtn);
 
     cell.appendChild(contactRow);
     grid.appendChild(cell);
@@ -425,11 +459,30 @@ export function clearAllRelayFaults() {
     state.relayFaults[id].coilFault = false;
     state.relayFaults[id].contactFault = false;
     state.relayFaults[id].contactStuckState = false;
+    state.relayFaults[id].contactInverted = false;
   });
   buildRelayFaultGrid();
   if (state.mode === 'step') {
     steps[state.currentStep].apply(state.stepElapsed);
   }
+  renderVisuals();
+}
+
+export function resetAllElectrical() {
+  closeContactFaultMenu();
+  // Restore all relays (coils & contactors) to default NO/NC and unstuck
+  RELAY_IDS.forEach(id => {
+    state.relayFaults[id].coilFault = false;
+    state.relayFaults[id].contactFault = false;
+    state.relayFaults[id].contactStuckState = false;
+    state.relayFaults[id].contactInverted = false;
+  });
+  // Restore all QF circuit breakers to default CLOSED state
+  Object.assign(state.breakers, createInitialBreakers());
+  // Move simulation to Step 1 (preserves custom labels & label positions)
+  goToStep(0);
+  buildMcbControlGrid();
+  buildRelayFaultGrid();
   renderVisuals();
 }
 
@@ -501,6 +554,7 @@ export function bindUIEvents() {
         case 'open-drawer': toggleControlDrawer(true); break;
         case 'close-drawer': toggleControlDrawer(false); break;
         case 'toggle-autofocus': toggleAutoFocus(); break;
+        case 'reset-all': resetAllElectrical(); break;
         default: break;
       }
     });

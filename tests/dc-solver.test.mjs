@@ -356,5 +356,61 @@ test('Contactor fault injection supports stuck-current, toggle-stuck, stuck-on/o
   delete globalThis.document;
 });
 
+test('Contactor Close/Open changes default NO/NC behavior in DC solver and Reset All restores defaults to Step 1', async () => {
+  const { setContactPosition, toggleContactStuck, resetAllElectrical, isContactPhysicallyClosed } = await import('../src/ui/controls.js');
+  globalThis.document = {
+    getElementById: () => null,
+    querySelectorAll: () => []
+  };
+
+  resetState();
+  state.mode = 'live';
+  evaluateCircuit(0.05);
+
+  // KM1 is normally NO (OPEN in standby -> Bus 110 is 0V)
+  assert.equal(isContactPhysicallyClosed('KM1'), false);
+  assert.equal(state.nodes.w110, false);
+
+  // Click "1- Close" on unstuck KM1 -> inverts KM1 to NC (CLOSED while coil OFF -> powers Bus 110 at 105V!)
+  setContactPosition('KM1', true);
+  assert.equal(state.relayFaults.KM1.contactFault, false, 'KM1 remains unstuck');
+  assert.equal(state.relayFaults.KM1.contactInverted, true, 'KM1 is now inverted (NC)');
+  assert.equal(isContactPhysicallyClosed('KM1'), true);
+  evaluateCircuit(0.05);
+  assert.equal(state.nodes.w103a, true, 'Inverted KM1 must energize 103a');
+  assert.equal(state.nodes.w110, true, 'Inverted KM1 must energize Bus 110 via DC solver');
+  assert.equal(state.acm1Running, true, 'Energized Bus 110 starts ACM1 with 750V available');
+  assert.ok(Math.abs(state.nodeVoltages.w110 - 110.0) < 0.2);
+
+  // Now toggle "3- STUCK" -> freezes KM1 CLOSED; then click "2- Open" -> stuck OPEN
+  toggleContactStuck('KM1');
+  assert.equal(state.relayFaults.KM1.contactFault, true);
+  assert.equal(isContactPhysicallyClosed('KM1'), true);
+  setContactPosition('KM1', false);
+  assert.equal(isContactPhysicallyClosed('KM1'), false);
+  evaluateCircuit(0.05);
+  assert.equal(state.nodes.w110, false, 'Stuck-OPEN KM1 must cut Bus 110');
+
+  // Also inject a coil fault and trip circuit breakers, move to Step 5
+  state.relayFaults.KC1.coilFault = true;
+  state.breakers.QF1 = false;
+  state.breakers.QF17 = false;
+  state.currentStep = 4;
+
+  // Reset All restores relays (coils + contactors), QF breakers (all closed), and moves to Step 1
+  resetAllElectrical();
+  assert.equal(state.mode, 'step');
+  assert.equal(state.currentStep, 0, 'Reset All must move simulation to Step 1');
+  assert.equal(state.relayFaults.KM1.contactFault, false);
+  assert.equal(state.relayFaults.KM1.contactInverted, false);
+  assert.equal(state.relayFaults.KC1.coilFault, false);
+  assert.equal(state.breakers.QF1, true);
+  assert.equal(state.breakers.QF17, true);
+  assert.equal(isContactPhysicallyClosed('KM1'), false);
+  assert.equal(isContactPhysicallyClosed('KC5'), true);
+
+  delete globalThis.document;
+});
+
 
 

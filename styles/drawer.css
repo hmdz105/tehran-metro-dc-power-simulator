@@ -226,29 +226,24 @@
   background: rgba(249, 115, 22, 0.18);
   color: #fdba74;
 }
-.rf-btn.active-ok {
-  border-color: rgba(16, 185, 129, 0.55);
-  background: rgba(16, 185, 129, 0.12);
-  color: #6ee7b7;
-}
-.rf-btn.flip-btn {
-  border-color: rgba(56, 189, 248, 0.45);
-  color: #7dd3fc;
-}
-.rf-btn.flip-btn:hover {
-  border-color: #38bdf8;
+.rf-btn.active-pos {
+  border-color: rgba(56, 189, 248, 0.65);
   background: rgba(56, 189, 248, 0.16);
   color: #e0f2fe;
 }
-
-.relay-fault-contact-row {
-  display: grid;
-  grid-template-columns: 0.75fr 1fr 1fr;
-  gap: 3px;
+.rf-btn.state-stuck {
+  border-color: rgba(239, 68, 68, 0.85);
+  background: rgba(239, 68, 68, 0.22);
+  color: #fca5a5;
+}
+.rf-btn.state-unstuck {
+  border-color: rgba(16, 185, 129, 0.7);
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
 }
 
 .rf-live-pill {
-  font-size: 8.5px;
+  font-size: 8px;
   font-weight: 800;
   padding: 1px 5px;
   border-radius: 999px;
@@ -265,16 +260,16 @@
   border: 1px solid rgba(100, 116, 139, 0.35);
 }
 .rf-live-pill.fault {
-  background: rgba(249, 115, 22, 0.22);
-  color: #fdba74;
-  border: 1px solid rgba(249, 115, 22, 0.6);
+  background: rgba(239, 68, 68, 0.22);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.65);
 }
 
-/* Floating On-Diagram Contactor Fault Popover Menu */
+/* Floating On-Diagram Contactor Menu (1- Close, 2- Open, 3- STUCK/UNSTUCK) */
 .contact-fault-menu {
   position: fixed;
   z-index: 9999;
-  min-width: 224px;
+  min-width: 186px;
   background: rgba(15, 23, 42, 0.97);
   border: 1px solid rgba(56, 189, 248, 0.55);
   border-radius: 9px;
@@ -296,30 +291,64 @@
   border-bottom: 1px solid rgba(51, 65, 85, 0.7);
 }
 .cfm-header small { color: #94a3b8; font-weight: 600; }
+.cfm-close {
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  font-size: 11px;
+  cursor: pointer;
+  padding: 0 2px;
+  line-height: 1;
+}
+.cfm-close:hover { color: #f8fafc; }
 .cfm-pill {
-  font-size: 9px;
+  font-size: 8.5px;
   font-weight: 800;
   padding: 2px 6px;
   border-radius: 999px;
 }
 .cfm-pill.on { background: rgba(16, 185, 129, 0.2); color: #34d399; }
 .cfm-pill.off { background: rgba(100, 116, 139, 0.22); color: #cbd5e1; }
-.cfm-pill.fault { background: rgba(249, 115, 22, 0.24); color: #fdba74; }
+.cfm-pill.fault { background: rgba(239, 68, 68, 0.24); color: #fca5a5; }
 .cfm-btn {
-  padding: 6px 8px;
+  padding: 6px 9px;
   border-radius: 6px;
   border: 1px solid rgba(51, 65, 85, 0.9);
   background: #0b1324;
   color: #e2e8f0;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   text-align: left;
   cursor: pointer;
 }
-.cfm-btn:hover:not(:disabled) { border-color: #64748b; background: #1e293b; }
-.cfm-btn:disabled { opacity: 0.42; cursor: not-allowed; }
-.cfm-btn.cfm-stuck-cur { border-color: rgba(249, 115, 22, 0.55); color: #fdba74; }
-.cfm-btn.cfm-toggle-stuck { border-color: rgba(56, 189, 248, 0.6); color: #7dd3fc; }
-.cfm-btn.cfm-normal { border-color: rgba(16, 185, 129, 0.55); color: #6ee7b7; }
-.cfm-btn.cfm-coil { border-color: rgba(239, 68, 68, 0.55); color: #fca5a5; }
-.cfm-sep { height: 1px; background: rgba(51, 65, 85, 0.65); margin: 2px 0; }
+.cfm-btn:hover { border-color: #64748b; background: #1e293b; }
+.cfm-btn.cfm-active {
+  border-color: rgba(56, 189, 248, 0.75);
+  background: rgba(56, 189, 248, 0.16);
+  color: #e0f2fe;
+}
+.cfm-btn.cfm-state-stuck {
+  border-color: rgba(239, 68, 68, 0.9);
+  background: rgba(239, 68, 68, 0.24);
+  color: #fecaca;
+}
+.cfm-btn.cfm-state-stuck:hover {
+  background: rgba(239, 68, 68, 0.34);
+}
+.cfm-btn.cfm-state-unstuck {
+  border-color: rgba(16, 185, 129, 0.85);
+  background: rgba(16, 185, 129, 0.2);
+  color: #a7f3d0;
+}
+.cfm-btn.cfm-state-unstuck:hover {
+  background: rgba(16, 185, 129, 0.3);
+}
+
+.cam-reset-all-btn {
+  border-color: rgba(245, 158, 11, 0.6) !important;
+  color: #fcd34d !important;
+}
+.cam-reset-all-btn:hover {
+  background: rgba(245, 158, 11, 0.18) !important;
+  border-color: #f59e0b !important;
+}

@@ -4,7 +4,7 @@
 //   their associated contactors move & glow Red/Blue sequentially!
 // =========================================================================
 import { STEP_RELAY_DELAY } from '../state/constants.js';
-import { state, resolveCoilState, resolveContactState } from '../state/store.js';
+import { state, resolveCoilState, resolveContactState, isRelayContactClosed } from '../state/store.js';
 
 export const steps = [
   {
@@ -24,6 +24,26 @@ export const steps = [
       state.nodes.w105 = state.nodes.w102 && b.QF3;
       state.nodes.w115 = state.nodes.w112 && b.QF4;
       state.nodes.w121 = state.nodes.w105 || state.nodes.w115;
+      // Reflect any user-closed / inverted / stuck-closed contactors in Step 1 too
+      state.nodes.w106 = state.nodes.w121 && isRelayContactClosed('KC1');
+      state.nodes.w116 = state.nodes.w121 && isRelayContactClosed('KC2');
+      state.nodes.w106a = state.nodes.w106 && isRelayContactClosed('KC5');
+      state.nodes.w116a = state.nodes.w116 && isRelayContactClosed('KC6');
+      state.nodes.wPB01 = state.nodes.w121 && isRelayContactClosed('KC1');
+      state.nodes.wPB02 = state.nodes.w121 && isRelayContactClosed('KC2');
+      state.nodes.w107 = state.nodes.w121 && isRelayContactClosed('KC3');
+      state.nodes.w117 = state.nodes.w121 && isRelayContactClosed('KC4');
+      state.nodes.w103a = state.nodes.w102 && isRelayContactClosed('KM1');
+      state.nodes.w113a = state.nodes.w112 && isRelayContactClosed('KM2');
+      state.nodes.w103 = state.acm1Fault ? false : state.nodes.w103a;
+      state.nodes.w113 = state.nodes.w113a;
+      state.nodes.w110 = state.nodes.w103 || state.nodes.w113;
+      state.nodes.w124 = state.nodes.w110 && b.QF24;
+      state.nodes.w125 = state.nodes.w110 && b.QF25;
+      state.nodes.w110b = state.nodes.w110 && b.QF5;
+      state.nodes.w209 = state.nodes.w110 && b.QF17;
+      state.nodes.w24v = state.nodes.w209;
+      state.pvl1Voltage = state.nodes.w110b ? 105.0 : 0;
     }
   },
   {
@@ -45,17 +65,17 @@ export const steps = [
       state.coils.KC2 = resolveCoilState('KC2', state.nodes.w121);
       state.contactStates.KC1 = resolveContactState('KC1', state.coils.KC1 && contactsClosed);
       state.contactStates.KC2 = resolveContactState('KC2', state.coils.KC2 && contactsClosed);
-      state.nodes.w106 = state.nodes.w121 && state.contactStates.KC1;
-      state.nodes.w116 = state.nodes.w121 && state.contactStates.KC2;
-      state.nodes.w106a = state.nodes.w106 && !state.contactStates.KC5;
-      state.nodes.w116a = state.nodes.w116 && !state.contactStates.KC6;
+      state.nodes.w106 = state.nodes.w121 && isRelayContactClosed('KC1');
+      state.nodes.w116 = state.nodes.w121 && isRelayContactClosed('KC2');
+      state.nodes.w106a = state.nodes.w106 && isRelayContactClosed('KC5');
+      state.nodes.w116a = state.nodes.w116 && isRelayContactClosed('KC6');
       if (contactsClosed) {
         // After SBT releases, KC1/KC2 coils remain energized only if their self-latch (106a/116a) holds
         state.coils.KC1 = resolveCoilState('KC1', state.nodes.w106a);
         state.coils.KC2 = resolveCoilState('KC2', state.nodes.w116a);
       }
-      state.nodes.wPB01 = state.nodes.w121 && state.contactStates.KC1;
-      state.nodes.wPB02 = state.nodes.w121 && state.contactStates.KC2;
+      state.nodes.wPB01 = state.nodes.w121 && isRelayContactClosed('KC1');
+      state.nodes.wPB02 = state.nodes.w121 && isRelayContactClosed('KC2');
     }
   },
   {
@@ -75,8 +95,8 @@ export const steps = [
       state.kc4Timer = state.coils.KC4 ? 30.0 : 0;
       state.contactStates.KC3 = resolveContactState('KC3', state.coils.KC3 && contactsClosed);
       state.contactStates.KC4 = resolveContactState('KC4', state.coils.KC4 && contactsClosed);
-      state.nodes.w107 = state.nodes.w121 && state.contactStates.KC3;
-      state.nodes.w117 = state.nodes.w121 && state.contactStates.KC4;
+      state.nodes.w107 = state.nodes.w121 && isRelayContactClosed('KC3', state.contactStates.KC3);
+      state.nodes.w117 = state.nodes.w121 && isRelayContactClosed('KC4', state.contactStates.KC4);
     }
   },
   {
@@ -95,8 +115,8 @@ export const steps = [
       state.coils.KM2 = resolveCoilState('KM2', state.nodes.w117);
       state.contactStates.KM1 = resolveContactState('KM1', state.coils.KM1 && contactsClosed);
       state.contactStates.KM2 = resolveContactState('KM2', state.coils.KM2 && contactsClosed);
-      state.nodes.w103a = state.nodes.w102 && state.contactStates.KM1;
-      state.nodes.w113a = state.nodes.w112 && state.contactStates.KM2;
+      state.nodes.w103a = state.nodes.w102 && isRelayContactClosed('KM1');
+      state.nodes.w113a = state.nodes.w112 && isRelayContactClosed('KM2');
       state.nodes.w103 = state.acm1Fault ? false : state.nodes.w103a;
       state.nodes.w113 = state.nodes.w113a;
       state.nodes.w110 = state.nodes.w103 || state.nodes.w113;
@@ -136,8 +156,8 @@ export const steps = [
     apply: () => {
       const b = state.breakers;
       steps[4].apply(STEP_RELAY_DELAY);
-      state.acm1ChargingGB1 = state.acm1Running && state.contactStates.KM1 && b.QF1;
-      state.acm2ChargingGB2 = state.acm2Running && state.contactStates.KM2 && b.QF2;
+      state.acm1ChargingGB1 = state.acm1Running && isRelayContactClosed('KM1') && b.QF1;
+      state.acm2ChargingGB2 = state.acm2Running && isRelayContactClosed('KM2') && b.QF2;
       if (state.acm1Fault && !state.acm1Running) {
         state.nodes.w103 = false;
       }
@@ -163,8 +183,8 @@ export const steps = [
       state.coils.KC6 = resolveCoilState('KC6', state.nodes.w123);
       state.contactStates.KC5 = resolveContactState('KC5', state.coils.KC5 && contactsOpened);
       state.contactStates.KC6 = resolveContactState('KC6', state.coils.KC6 && contactsOpened);
-      state.nodes.w106a = state.nodes.w106 && !state.contactStates.KC5;
-      state.nodes.w116a = state.nodes.w116 && !state.contactStates.KC6;
+      state.nodes.w106a = state.nodes.w106 && isRelayContactClosed('KC5');
+      state.nodes.w116a = state.nodes.w116 && isRelayContactClosed('KC6');
     }
   },
   {
@@ -198,16 +218,16 @@ export const steps = [
       const kc1StuckClosed = !!(state.relayFaults.KC1 && state.relayFaults.KC1.contactFault && state.relayFaults.KC1.contactStuckState);
       const kc2StuckClosed = !!(state.relayFaults.KC2 && state.relayFaults.KC2.contactFault && state.relayFaults.KC2.contactStuckState);
 
-      state.nodes.w106 = state.nodes.w121 && state.contactStates.KC1;
-      state.nodes.w116 = state.nodes.w121 && state.contactStates.KC2;
-      state.nodes.w106a = state.nodes.w106 && !state.contactStates.KC5 && (had106aAfterFbt || kc1StuckClosed);
-      state.nodes.w116a = state.nodes.w116 && !state.contactStates.KC6 && (had116aAfterFbt || kc2StuckClosed);
+      state.nodes.w106 = state.nodes.w121 && isRelayContactClosed('KC1');
+      state.nodes.w116 = state.nodes.w121 && isRelayContactClosed('KC2');
+      state.nodes.w106a = state.nodes.w106 && isRelayContactClosed('KC5') && (had106aAfterFbt || kc1StuckClosed);
+      state.nodes.w116a = state.nodes.w116 && isRelayContactClosed('KC6') && (had116aAfterFbt || kc2StuckClosed);
       if (state.nodes.w106a) state.coils.KC1 = resolveCoilState('KC1', true);
       if (state.nodes.w116a) state.coils.KC2 = resolveCoilState('KC2', true);
 
-      state.nodes.wPB01 = state.nodes.w121 && state.contactStates.KC1;
-      state.nodes.wPB02 = state.nodes.w121 && state.contactStates.KC2;
-      state.dx89ShutdownRequested = !state.nodes.wPB01 && !state.nodes.wPB02 && (state.contactStates.KM1 || state.contactStates.KM2);
+      state.nodes.wPB01 = state.nodes.w121 && isRelayContactClosed('KC1');
+      state.nodes.wPB02 = state.nodes.w121 && isRelayContactClosed('KC2');
+      state.dx89ShutdownRequested = !state.nodes.wPB01 && !state.nodes.wPB02 && (isRelayContactClosed('KM1') || isRelayContactClosed('KM2'));
     }
   },
   {
@@ -257,20 +277,22 @@ export const steps = [
         state.contactStates.KC4 = resolveContactState('KC4', false);
       }
 
-      state.nodes.w107 = state.nodes.w121 && state.contactStates.KC3;
-      state.nodes.w117 = state.nodes.w121 && state.contactStates.KC4;
+      state.nodes.w107 = state.nodes.w121 && isRelayContactClosed('KC3', state.contactStates.KC3);
+      state.nodes.w117 = state.nodes.w121 && isRelayContactClosed('KC4', state.contactStates.KC4);
 
       state.coils.KM1 = resolveCoilState('KM1', state.nodes.w107);
       state.coils.KM2 = resolveCoilState('KM2', state.nodes.w117);
       state.contactStates.KM1 = resolveContactState('KM1', state.coils.KM1 || (prevKm1Closed && !kmContactsOpened));
       state.contactStates.KM2 = resolveContactState('KM2', state.coils.KM2 || (prevKm2Closed && !kmContactsOpened));
 
-      const trainStillPowered = state.contactStates.KM1 || state.contactStates.KM2;
+      const km1Closed = isRelayContactClosed('KM1');
+      const km2Closed = isRelayContactClosed('KM2');
+      const trainStillPowered = km1Closed || km2Closed;
       state.dx89ShutdownRequested = !state.nodes.wPB01 && !state.nodes.wPB02 && trainStillPowered;
       state.vcuAcmShutdown = state.dx89ShutdownRequested && elapsedCount >= 5.0;
 
-      state.nodes.w103a = state.nodes.w102 && state.contactStates.KM1;
-      state.nodes.w113a = state.nodes.w112 && state.contactStates.KM2;
+      state.nodes.w103a = state.nodes.w102 && km1Closed;
+      state.nodes.w113a = state.nodes.w112 && km2Closed;
       state.nodes.w103 = state.acm1Fault ? false : state.nodes.w103a;
       state.nodes.w113 = state.nodes.w113a;
       state.nodes.w110 = state.nodes.w103 || state.nodes.w113;
@@ -279,8 +301,8 @@ export const steps = [
 
       state.acm1Running = state.nodes.w124 && state.has750V && !state.acm1Fault && !state.vcuAcmShutdown;
       state.acm2Running = state.nodes.w125 && state.has750V && !state.vcuAcmShutdown;
-      state.acm1ChargingGB1 = state.acm1Running && state.contactStates.KM1 && b.QF1;
-      state.acm2ChargingGB2 = state.acm2Running && state.contactStates.KM2 && b.QF2;
+      state.acm1ChargingGB1 = state.acm1Running && km1Closed && b.QF1;
+      state.acm2ChargingGB2 = state.acm2Running && km2Closed && b.QF2;
 
       if (state.acm1Running) state.nodes.w103 = true;
       if (state.acm2Running) state.nodes.w113 = true;

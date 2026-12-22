@@ -4,7 +4,7 @@
 //   (KCL/KVL/Ohm's law + piecewise-linear diodes) via dkz11aCircuit.js.
 // =========================================================================
 import { RELAY_IDS, STEP_RELAY_DELAY } from '../state/constants.js';
-import { state, resolveContactState, updateRelayGlowEffects } from '../state/store.js';
+import { state, resolveContactState, isRelayContactClosed, updateRelayGlowEffects } from '../state/store.js';
 import { steps } from './steps.js';
 import { DKZ_COIL_FLYBACK_MAP, solveDkz11aTopology, solveDkz11aStepSnapshot } from './dkz11aCircuit.js';
 
@@ -127,7 +127,7 @@ export function evaluateCircuit(dt) {
   // 6. DX89 -> MVB -> VCU 5s Software Shutdown Sequence (triggers ONLY when BOTH PB01 and PB02 are OFF)
   const prevVcuShutdown = state.vcuAcmShutdown;
   const bothPbOff = !solved.nodes.wPB01 && !solved.nodes.wPB02;
-  const trainStillPowered = ct.KM1 || ct.KM2;
+  const trainStillPowered = isRelayContactClosed('KM1') || isRelayContactClosed('KM2');
   if (bothPbOff && trainStillPowered && (state.kc3Timer > 0 || state.kc4Timer > 0 || state.dx89ShutdownRequested)) {
     state.dx89ShutdownRequested = true;
     state.vcuShutdownElapsed = Math.min(30.0, state.vcuShutdownElapsed + dt * state.timeScale);

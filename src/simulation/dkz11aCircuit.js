@@ -122,17 +122,24 @@ export function buildDkz11aComponents(inputs) {
     { id: 'SBT', type: 'switch', from: 'w121', to: 'w122', closed: !!sbtPressed },
     { id: 'FBT', type: 'switch', from: 'w110', to: 'w123', closed: !!fbtPressed },
 
-    // ---- 6. Relay & Main Contactor Contacts (NO / NC / Off-Delay Timed) ----
-    { id: 'KC1_latch', type: 'switch', from: 'w121', to: 'w106', closed: !!contacts.KC1 },
-    { id: 'KC1_aux_pb01', type: 'switch', from: 'w121', to: 'wPB01', closed: !!contacts.KC1 },
-    { id: 'KC2_latch', type: 'switch', from: 'w121', to: 'w116', closed: !!contacts.KC2 },
-    { id: 'KC2_aux_pb02', type: 'switch', from: 'w121', to: 'wPB02', closed: !!contacts.KC2 },
-    { id: 'KC5_nc', type: 'switch', from: 'w106', to: 'w106a', closed: !contacts.KC5 },
-    { id: 'KC6_nc', type: 'switch', from: 'w116', to: 'w116a', closed: !contacts.KC6 },
-    { id: 'KC3_timed', type: 'switch', from: 'w121', to: 'w107', closed: !!kc3TimedClosed },
-    { id: 'KC4_timed', type: 'switch', from: 'w121', to: 'w117', closed: !!kc4TimedClosed },
-    { id: 'KM1_main', type: 'switch', from: 'w102', to: 'w103a', closed: !!contacts.KM1 },
-    { id: 'KM2_main', type: 'switch', from: 'w112', to: 'w113a', closed: !!contacts.KM2 },
+    // ---- 6. Relay & Main Contactor Contacts (NO / NC / Off-Delay Timed + NC/NO Inversion) ----
+    ...(() => {
+      const isInv = (id) => !!(relayFaults && relayFaults[id] && !relayFaults[id].contactFault && relayFaults[id].contactInverted);
+      const noClosed = (id, act) => (isInv(id) ? !act : !!act);
+      const ncClosed = (id, act) => (isInv(id) ? !!act : !act);
+      return [
+        { id: 'KC1_latch', type: 'switch', from: 'w121', to: 'w106', closed: noClosed('KC1', contacts.KC1) },
+        { id: 'KC1_aux_pb01', type: 'switch', from: 'w121', to: 'wPB01', closed: noClosed('KC1', contacts.KC1) },
+        { id: 'KC2_latch', type: 'switch', from: 'w121', to: 'w116', closed: noClosed('KC2', contacts.KC2) },
+        { id: 'KC2_aux_pb02', type: 'switch', from: 'w121', to: 'wPB02', closed: noClosed('KC2', contacts.KC2) },
+        { id: 'KC5_nc', type: 'switch', from: 'w106', to: 'w106a', closed: ncClosed('KC5', contacts.KC5) },
+        { id: 'KC6_nc', type: 'switch', from: 'w116', to: 'w116a', closed: ncClosed('KC6', contacts.KC6) },
+        { id: 'KC3_timed', type: 'switch', from: 'w121', to: 'w107', closed: noClosed('KC3', kc3TimedClosed) },
+        { id: 'KC4_timed', type: 'switch', from: 'w121', to: 'w117', closed: noClosed('KC4', kc4TimedClosed) },
+        { id: 'KM1_main', type: 'switch', from: 'w102', to: 'w103a', closed: noClosed('KM1', contacts.KM1) },
+        { id: 'KM2_main', type: 'switch', from: 'w112', to: 'w113a', closed: noClosed('KM2', contacts.KM2) }
+      ];
+    })(),
 
     // ---- 7. ACM Internal B+ Bridges (Note 1: 103a <-> 103; Note 5: opens on ACM1 fault) ----
     { id: 'ACM1_bridge', type: 'switch', from: 'w103a', to: 'w103', closed: !acm1Fault },
@@ -287,8 +294,8 @@ export function solveDkz11aTopology(inputs) {
     w116: isLive110('w116'),
     w116a: isLive110('w116a'),
     w117: isLive110('w117'),
-    w103a: isLive110('w103a') && !!inputs.contacts.KM1,
-    w113a: isLive110('w113a') && !!inputs.contacts.KM2,
+    w103a: isLive110('w103a') && ((inputs.relayFaults && inputs.relayFaults.KM1 && !inputs.relayFaults.KM1.contactFault && inputs.relayFaults.KM1.contactInverted) ? !inputs.contacts.KM1 : !!inputs.contacts.KM1),
+    w113a: isLive110('w113a') && ((inputs.relayFaults && inputs.relayFaults.KM2 && !inputs.relayFaults.KM2.contactFault && inputs.relayFaults.KM2.contactInverted) ? !inputs.contacts.KM2 : !!inputs.contacts.KM2),
     w103: isLive110('w103'),
     w113: isLive110('w113'),
     w110: isLive110('w110'),

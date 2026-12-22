@@ -2,7 +2,7 @@
 // SECTION 5: LIVE VISUAL RENDERER (WIRES, COILS, CONTACTORS, TELEMETRY)
 // =========================================================================
 import { RELAY_IDS } from '../state/constants.js';
-import { state } from '../state/store.js';
+import { state, isRelayContactClosed } from '../state/store.js';
 import { schematicVisuals } from '../schematic/registry.js';
 
 const CONTACT_TO_RELAY = {
@@ -117,22 +117,20 @@ export function renderVisuals() {
     }
   }
 
-  // 4. Update Relay Contactors + Delayed Red (ON) & Blue (OFF) Glow + Stuck Faults
+  // 4. Update Relay Contactors + Delayed Red (ON) & Blue (OFF) Glow + Stuck / Inverted Indicators
   const ct = state.contactStates;
   const rf = state.relayFaults || {};
-  const kc3Stuck = rf.KC3 && rf.KC3.contactFault;
-  const kc4Stuck = rf.KC4 && rf.KC4.contactFault;
   const contactClosedMap = {
-    KC1_latch: ct.KC1,
-    KC1_aux_pb01: ct.KC1,
-    KC2_aux_pb02: ct.KC2,
-    KC2_latch: ct.KC2,
-    KC5_nc: !ct.KC5,
-    KC6_nc: !ct.KC6,
-    KC3_timed: kc3Stuck ? !!rf.KC3.contactStuckState : (ct.KC3 || (state.kc3Timer > 0)),
-    KC4_timed: kc4Stuck ? !!rf.KC4.contactStuckState : (ct.KC4 || (state.kc4Timer > 0)),
-    KM1_main: ct.KM1,
-    KM2_main: ct.KM2
+    KC1_latch: isRelayContactClosed('KC1'),
+    KC1_aux_pb01: isRelayContactClosed('KC1'),
+    KC2_aux_pb02: isRelayContactClosed('KC2'),
+    KC2_latch: isRelayContactClosed('KC2'),
+    KC5_nc: isRelayContactClosed('KC5'),
+    KC6_nc: isRelayContactClosed('KC6'),
+    KC3_timed: isRelayContactClosed('KC3'),
+    KC4_timed: isRelayContactClosed('KC4'),
+    KM1_main: isRelayContactClosed('KM1'),
+    KM2_main: isRelayContactClosed('KM2')
   };
 
   for (const [cid, vis] of Object.entries(contactVisuals)) {
@@ -140,6 +138,7 @@ export function renderVisuals() {
     const rId = CONTACT_TO_RELAY[cid];
     const glow = state.contactGlow[rId];
     const contactFault = !!(rf[rId] && rf[rId].contactFault);
+    const contactInverted = !contactFault && !!(rf[rId] && rf[rId].contactInverted);
 
     if (vis.orientation === 'horizontal') {
       vis.blade.setAttribute('x2', isClosed ? '18' : '14');
@@ -163,15 +162,30 @@ export function renderVisuals() {
     }
 
     if (contactFault) {
-      vis.blade.setAttribute('stroke', '#f97316');
+      vis.blade.setAttribute('stroke', '#ef4444');
       vis.blade.removeAttribute('filter');
-      vis.aura.setAttribute('fill', 'rgba(249, 115, 22, 0.16)');
-      vis.aura.setAttribute('stroke', '#f97316');
+      vis.aura.setAttribute('fill', 'rgba(239, 68, 68, 0.16)');
+      vis.aura.setAttribute('stroke', '#ef4444');
       vis.aura.setAttribute('stroke-dasharray', '4 2');
       vis.aura.setAttribute('opacity', '1');
-      vis.labelEl.setAttribute('fill', '#fdba74');
+      vis.labelEl.setAttribute('fill', '#fca5a5');
       if (vis.faultBadge) {
         vis.faultBadge.textContent = isClosed ? 'STUCK ON' : 'STUCK OFF';
+        vis.faultBadge.setAttribute('fill', '#f87171');
+        vis.faultBadge.setAttribute('visibility', 'visible');
+      }
+    } else if (contactInverted) {
+      vis.blade.setAttribute('stroke', isClosed ? '#34d399' : '#38bdf8');
+      vis.blade.removeAttribute('filter');
+      vis.aura.setAttribute('fill', 'rgba(56, 189, 248, 0.12)');
+      vis.aura.setAttribute('stroke', '#38bdf8');
+      vis.aura.setAttribute('stroke-dasharray', '3 2');
+      vis.aura.setAttribute('opacity', '1');
+      vis.labelEl.setAttribute('fill', '#7dd3fc');
+      if (vis.faultBadge) {
+        const isDefaultNc = rId === 'KC5' || rId === 'KC6';
+        vis.faultBadge.textContent = isDefaultNc ? 'NO (INV)' : 'NC (INV)';
+        vis.faultBadge.setAttribute('fill', '#38bdf8');
         vis.faultBadge.setAttribute('visibility', 'visible');
       }
     } else {
@@ -205,13 +219,9 @@ export function renderVisuals() {
     const rId = RELAY_IDS[i];
     const pill = document.getElementById(`rf-live-${rId}`);
     if (!pill) continue;
-    const isNc = rId === 'KC5' || rId === 'KC6';
     const faulted = !!(rf[rId] && rf[rId].contactFault);
-    const actuated = faulted
-      ? !!rf[rId].contactStuckState
-      : (rId === 'KC3' ? !!(ct.KC3 || state.kc3Timer > 0) : (rId === 'KC4' ? !!(ct.KC4 || state.kc4Timer > 0) : !!ct[rId]));
-    const physClosed = isNc ? !actuated : actuated;
-    pill.textContent = physClosed ? 'ON' : 'OFF';
+    const physClosed = isRelayContactClosed(rId);
+    pill.textContent = physClosed ? 'CLOSED' : 'OPEN';
     pill.className = `rf-live-pill ${faulted ? 'fault' : (physClosed ? 'on' : 'off')}`;
   }
 

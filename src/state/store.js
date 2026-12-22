@@ -28,7 +28,7 @@ export function createInitialBreakers() {
 export function createInitialRelayFaults() {
   const map = {};
   RELAY_IDS.forEach(id => {
-    map[id] = { coilFault: false, contactFault: false, contactStuckState: false };
+    map[id] = { coilFault: false, contactFault: false, contactStuckState: false, contactInverted: false };
   });
   return map;
 }
@@ -158,6 +158,22 @@ export function resolveCoilState(id, desiredEnergized) {
 export function resolveContactState(id, desiredActuated) {
   const f = state.relayFaults && state.relayFaults[id];
   return (f && f.contactFault) ? !!f.contactStuckState : !!desiredActuated;
+}
+
+export function isRelayContactClosed(id, desiredActuated = null) {
+  const f = state.relayFaults && state.relayFaults[id];
+  const isNc = id === 'KC5' || id === 'KC6';
+  if (f && f.contactFault) {
+    const stuckActuated = !!f.contactStuckState;
+    return isNc ? !stuckActuated : stuckActuated;
+  }
+  const actuated = desiredActuated !== null
+    ? !!desiredActuated
+    : (id === 'KC3' ? !!(state.contactStates.KC3 || state.kc3Timer > 0)
+      : (id === 'KC4' ? !!(state.contactStates.KC4 || state.kc4Timer > 0)
+        : !!state.contactStates[id]));
+  const normalClosed = isNc ? !actuated : actuated;
+  return (f && f.contactInverted) ? !normalClosed : normalClosed;
 }
 
 export function clearCircuitNodes() {
