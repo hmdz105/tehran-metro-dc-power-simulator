@@ -226,3 +226,100 @@
   background: rgba(249, 115, 22, 0.18);
   color: #fdba74;
 }
+.rf-btn.active-ok {
+  border-color: rgba(16, 185, 129, 0.55);
+  background: rgba(16, 185, 129, 0.12);
+  color: #6ee7b7;
+}
+.rf-btn.flip-btn {
+  border-color: rgba(56, 189, 248, 0.45);
+  color: #7dd3fc;
+}
+.rf-btn.flip-btn:hover {
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.16);
+  color: #e0f2fe;
+}
+
+.relay-fault-contact-row {
+  display: grid;
+  grid-template-columns: 0.75fr 1fr 1fr;
+  gap: 3px;
+}
+
+.rf-live-pill {
+  font-size: 8.5px;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
+}
+.rf-live-pill.on {
+  background: rgba(16, 185, 129, 0.18);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.45);
+}
+.rf-live-pill.off {
+  background: rgba(100, 116, 139, 0.16);
+  color: #94a3b8;
+  border: 1px solid rgba(100, 116, 139, 0.35);
+}
+.rf-live-pill.fault {
+  background: rgba(249, 115, 22, 0.22);
+  color: #fdba74;
+  border: 1px solid rgba(249, 115, 22, 0.6);
+}
+
+/* Floating On-Diagram Contactor Fault Popover Menu */
+.contact-fault-menu {
+  position: fixed;
+  z-index: 9999;
+  min-width: 224px;
+  background: rgba(15, 23, 42, 0.97);
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  border-radius: 9px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.cfm-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #f8fafc;
+  padding: 0 2px 4px;
+  border-bottom: 1px solid rgba(51, 65, 85, 0.7);
+}
+.cfm-header small { color: #94a3b8; font-weight: 600; }
+.cfm-pill {
+  font-size: 9px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 999px;
+}
+.cfm-pill.on { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+.cfm-pill.off { background: rgba(100, 116, 139, 0.22); color: #cbd5e1; }
+.cfm-pill.fault { background: rgba(249, 115, 22, 0.24); color: #fdba74; }
+.cfm-btn {
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(51, 65, 85, 0.9);
+  background: #0b1324;
+  color: #e2e8f0;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.cfm-btn:hover:not(:disabled) { border-color: #64748b; background: #1e293b; }
+.cfm-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+.cfm-btn.cfm-stuck-cur { border-color: rgba(249, 115, 22, 0.55); color: #fdba74; }
+.cfm-btn.cfm-toggle-stuck { border-color: rgba(56, 189, 248, 0.6); color: #7dd3fc; }
+.cfm-btn.cfm-normal { border-color: rgba(16, 185, 129, 0.55); color: #6ee7b7; }
+.cfm-btn.cfm-coil { border-color: rgba(239, 68, 68, 0.55); color: #fca5a5; }
+.cfm-sep { height: 1px; background: rgba(51, 65, 85, 0.65); margin: 2px 0; }

@@ -200,6 +200,21 @@ export function renderVisuals() {
     }
   }
 
+  // Sync live physical contact state pills in the Relay Faults drawer
+  for (let i = 0; i < RELAY_IDS.length; i++) {
+    const rId = RELAY_IDS[i];
+    const pill = document.getElementById(`rf-live-${rId}`);
+    if (!pill) continue;
+    const isNc = rId === 'KC5' || rId === 'KC6';
+    const faulted = !!(rf[rId] && rf[rId].contactFault);
+    const actuated = faulted
+      ? !!rf[rId].contactStuckState
+      : (rId === 'KC3' ? !!(ct.KC3 || state.kc3Timer > 0) : (rId === 'KC4' ? !!(ct.KC4 || state.kc4Timer > 0) : !!ct[rId]));
+    const physClosed = isNc ? !actuated : actuated;
+    pill.textContent = physClosed ? 'ON' : 'OFF';
+    pill.className = `rf-live-pill ${faulted ? 'fault' : (physClosed ? 'on' : 'off')}`;
+  }
+
   // 5. Update Flyback Diodes (Note 4)
   for (const [vid, flash] of Object.entries(state.flybackFlash)) {
     const dVis = diodeVisuals[vid];

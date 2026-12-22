@@ -291,11 +291,18 @@ export function addContact(id, x, y, relayLabel, type = 'NO', orientation = 'ver
 
   if (onToggleContactFault) {
     el('rect', { x: -22, y: -24, width: 44, height: 48, rx: 8, fill: 'transparent', class: 'relay-hit' }, g);
-    g.addEventListener('click', (e) => {
-      if (document.body.classList.contains('label-edit-mode') || document.body.classList.contains('label-move-mode')) return;
+    const handleContactInteract = (e) => {
+      if (
+        document.body.classList.contains('label-edit-mode') ||
+        document.body.classList.contains('label-move-mode') ||
+        document.body.classList.contains('probe-mode')
+      ) return;
+      if (e.type === 'contextmenu') e.preventDefault();
       e.stopPropagation();
-      onToggleContactFault(relayLabel);
-    });
+      onToggleContactFault(relayLabel, e);
+    };
+    g.addEventListener('click', handleContactInteract);
+    g.addEventListener('contextmenu', handleContactInteract);
   }
 
   if (orientation === 'horizontal') {

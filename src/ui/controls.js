@@ -185,9 +185,135 @@ export function toggleBreaker(id) {
 }
 
 function getEffectiveContactActuated(id) {
+  const f = state.relayFaults[id];
+  if (f && f.contactFault) return !!f.contactStuckState;
   if (id === 'KC3') return !!(state.contactStates.KC3 || state.kc3Timer > 0);
   if (id === 'KC4') return !!(state.contactStates.KC4 || state.kc4Timer > 0);
   return !!state.contactStates[id];
+}
+
+export function isContactPhysicallyClosed(id) {
+  const actuated = getEffectiveContactActuated(id);
+  const isNc = id === 'KC5' || id === 'KC6';
+  return isNc ? !actuated : actuated;
+}
+
+export function setContactFaultMode(id, mode) {
+  const f = state.relayFaults[id];
+  if (!f) return;
+  const isNc = id === 'KC5' || id === 'KC6';
+
+  if (mode === 'normal') {
+    f.contactFault = false;
+  } else if (mode === 'stuck-current') {
+    f.contactStuckState = getEffectiveContactActuated(id);
+    f.contactFault = true;
+    state.contactPendingTimers[id] = 0;
+  } else if (mode === 'toggle-stuck') {
+    f.contactStuckState = !getEffectiveContactActuated(id);
+    f.contactFault = true;
+    state.contactPendingTimers[id] = 0;
+  } else if (mode === 'stuck-on') {
+    f.contactStuckState = !isNc;
+    f.contactFault = true;
+    state.contactPendingTimers[id] = 0;
+  } else if (mode === 'stuck-off') {
+    f.contactStuckState = isNc;
+    f.contactFault = true;
+    state.contactPendingTimers[id] = 0;
+  }
+
+  if (f.contactFault) {
+    state.contactStates[id] = !!f.contactStuckState;
+  }
+  buildRelayFaultGrid();
+  if (state.mode === 'step') {
+    steps[state.currentStep].apply(state.stepElapsed);
+  }
+  renderVisuals();
+}
+
+let activeFaultMenuEl = null;
+
+export function closeContactFaultMenu() {
+  if (activeFaultMenuEl && activeFaultMenuEl.parentNode) {
+    activeFaultMenuEl.parentNode.removeChild(activeFaultMenuEl);
+  }
+  activeFaultMenuEl = null;
+}
+
+export function openContactFaultMenu(id, clientX, clientY) {
+  closeContactFaultMenu();
+  const f = state.relayFaults[id];
+  if (!f) return;
+
+  const isNc = id === 'KC5' || id === 'KC6';
+  const roleTag = isNc ? 'NC' : (id === 'KC3' || id === 'KC4' ? '30s NO' : (id.startsWith('KM') ? 'MAIN NO' : 'NO'));
+  const physClosed = isContactPhysicallyClosed(id);
+  const curLabel = physClosed ? 'CLOSED (ON)' : 'OPEN (OFF)';
+  const flippedLabel = physClosed ? 'OPEN (OFF)' : 'CLOSED (ON)';
+
+  const menu = document.createElement('div');
+  menu.id = 'contact-fault-menu';
+  menu.className = 'contact-fault-menu font-mono-tech';
+  menu.addEventListener('click', (e) => e.stopPropagation());
+
+  const hdr = document.createElement('div');
+  hdr.className = 'cfm-header';
+  hdr.innerHTML = `<span>${id} <small>(${roleTag})</small></span><span class="cfm-pill ${f.contactFault ? 'fault' : (physClosed ? 'on' : 'off')}">${f.contactFault ? (physClosed ? 'STUCK ON' : 'STUCK OFF') : (physClosed ? 'ON' : 'OFF')}</span>`;
+  menu.appendChild(hdr);
+
+  const addAction = (text, cls, onClick, disabled = false) => {
+    const btn = document.createElement('button');
+    btn.className = `cfm-btn font-mono-tech ${cls}`;
+    btn.textContent = text;
+    btn.disabled = disabled;
+    btn.addEventListener('click', () => {
+      onClick();
+      closeContactFaultMenu();
+    });
+    menu.appendChild(btn);
+  };
+
+  addAction(
+    `🔒 Stuck Here · ${curLabel}`,
+    'cfm-stuck-cur',
+    () => setContactFaultMode(id, 'stuck-current')
+  );
+  addAction(
+    `⚡ Toggle & Stuck · ${flippedLabel}`,
+    'cfm-toggle-stuck',
+    () => setContactFaultMode(id, 'toggle-stuck')
+  );
+  addAction(
+    '✓ Restore Normal (Follow Coil)',
+    'cfm-normal',
+    () => setContactFaultMode(id, 'normal'),
+    !f.contactFault
+  );
+
+  const sep = document.createElement('div');
+  sep.className = 'cfm-sep';
+  menu.appendChild(sep);
+
+  addAction(
+    f.coilFault ? '✓ Clear Coil Fault' : '🔥 Inject Coil Open Fault',
+    f.coilFault ? 'cfm-normal' : 'cfm-coil',
+    () => toggleCoilFault(id)
+  );
+
+  document.body.appendChild(menu);
+  activeFaultMenuEl = menu;
+
+  // Position near pointer and clamp within viewport
+  const pad = 10;
+  const rect = menu.getBoundingClientRect();
+  let left = clientX + 12;
+  let top = clientY + 12;
+  if (left + rect.width > window.innerWidth - pad) left = Math.max(pad, clientX - rect.width - 12);
+  if (top + rect.height > window.innerHeight - pad) top = Math.max(pad, window.innerHeight - rect.height - pad);
+  menu.style.left = `${left}px`;
+  menu.style.top = `${top}px`;
 }
 
 export function buildRelayFaultGrid() {
@@ -199,6 +325,7 @@ export function buildRelayFaultGrid() {
   RELAY_IDS.forEach(id => {
     const f = state.relayFaults[id];
     const isNc = id === 'KC5' || id === 'KC6';
+    const physClosed = isContactPhysicallyClosed(id);
     if (f.coilFault || f.contactFault) anyFault = true;
 
     const cell = document.createElement('div');
@@ -207,32 +334,56 @@ export function buildRelayFaultGrid() {
     const hdr = document.createElement('div');
     hdr.className = 'relay-fault-hdr';
     const roleTag = isNc ? 'NC' : (id === 'KC3' || id === 'KC4' ? '30s' : (id.startsWith('KM') ? 'MAIN' : 'NO'));
-    hdr.innerHTML = `<span>${id}</span><span style="font-size:9px;color:#64748b;">${roleTag}</span>`;
+    hdr.innerHTML = `<span>${id} <span style="font-size:9px;color:#64748b;">${roleTag}</span></span><span id="rf-live-${id}" class="rf-live-pill ${f.contactFault ? 'fault' : (physClosed ? 'on' : 'off')}">${physClosed ? 'ON' : 'OFF'}</span>`;
     cell.appendChild(hdr);
 
-    const btns = document.createElement('div');
-    btns.className = 'relay-fault-btns';
+    const topRow = document.createElement('div');
+    topRow.className = 'relay-fault-btns';
 
     const coilBtn = document.createElement('button');
     coilBtn.className = `rf-btn font-mono-tech${f.coilFault ? ' coil-fault' : ''}`;
     coilBtn.textContent = f.coilFault ? 'Coil FAULT' : 'Coil OK';
-    coilBtn.title = `Toggle ${id} coil fault (unresponsive to current)`;
+    coilBtn.title = `Toggle ${id} coil open fault (unresponsive to current)`;
     coilBtn.addEventListener('click', () => toggleCoilFault(id));
-    btns.appendChild(coilBtn);
+    topRow.appendChild(coilBtn);
 
-    const contactBtn = document.createElement('button');
-    contactBtn.className = `rf-btn font-mono-tech${f.contactFault ? ' contact-fault' : ''}`;
-    if (f.contactFault) {
-      const physClosed = isNc ? !f.contactStuckState : !!f.contactStuckState;
-      contactBtn.textContent = physClosed ? 'Stuck ON' : 'Stuck OFF';
-    } else {
-      contactBtn.textContent = 'Cont. OK';
-    }
-    contactBtn.title = `Toggle ${id} contactor stuck fault (freeze in current position)`;
-    contactBtn.addEventListener('click', () => toggleContactFault(id));
-    btns.appendChild(contactBtn);
+    const flipBtn = document.createElement('button');
+    flipBtn.className = 'rf-btn flip-btn font-mono-tech';
+    flipBtn.textContent = '⚡ Flip & Stick';
+    flipBtn.title = `Toggle ${id} contactor position and lock it stuck`;
+    flipBtn.addEventListener('click', () => setContactFaultMode(id, 'toggle-stuck'));
+    topRow.appendChild(flipBtn);
 
-    cell.appendChild(btns);
+    cell.appendChild(topRow);
+
+    const contactRow = document.createElement('div');
+    contactRow.className = 'relay-fault-contact-row';
+
+    const stuckOnActive = f.contactFault && physClosed;
+    const stuckOffActive = f.contactFault && !physClosed;
+
+    const okBtn = document.createElement('button');
+    okBtn.className = `rf-btn font-mono-tech${!f.contactFault ? ' active-ok' : ''}`;
+    okBtn.textContent = 'OK';
+    okBtn.title = `Restore normal ${id} contactor operation`;
+    okBtn.addEventListener('click', () => setContactFaultMode(id, 'normal'));
+    contactRow.appendChild(okBtn);
+
+    const onBtn = document.createElement('button');
+    onBtn.className = `rf-btn font-mono-tech${stuckOnActive ? ' contact-fault' : ''}`;
+    onBtn.textContent = 'Stuck ON';
+    onBtn.title = `Force & stick ${id} contactor CLOSED (ON)`;
+    onBtn.addEventListener('click', () => setContactFaultMode(id, 'stuck-on'));
+    contactRow.appendChild(onBtn);
+
+    const offBtn = document.createElement('button');
+    offBtn.className = `rf-btn font-mono-tech${stuckOffActive ? ' contact-fault' : ''}`;
+    offBtn.textContent = 'Stuck OFF';
+    offBtn.title = `Force & stick ${id} contactor OPEN (OFF)`;
+    offBtn.addEventListener('click', () => setContactFaultMode(id, 'stuck-off'));
+    contactRow.appendChild(offBtn);
+
+    cell.appendChild(contactRow);
     grid.appendChild(cell);
   });
 
@@ -254,24 +405,22 @@ export function toggleCoilFault(id) {
   renderVisuals();
 }
 
-export function toggleContactFault(id) {
+export function toggleContactFault(id, event = null) {
   const f = state.relayFaults[id];
   if (!f) return;
-  if (!f.contactFault) {
-    f.contactStuckState = getEffectiveContactActuated(id);
-    f.contactFault = true;
-    state.contactPendingTimers[id] = 0;
-  } else {
-    f.contactFault = false;
+  if (event && event.shiftKey) {
+    setContactFaultMode(id, 'toggle-stuck');
+    return;
   }
-  buildRelayFaultGrid();
-  if (state.mode === 'step') {
-    steps[state.currentStep].apply(state.stepElapsed);
+  if (event && typeof event.clientX === 'number') {
+    openContactFaultMenu(id, event.clientX, event.clientY);
+    return;
   }
-  renderVisuals();
+  setContactFaultMode(id, f.contactFault ? 'normal' : 'stuck-current');
 }
 
 export function clearAllRelayFaults() {
+  closeContactFaultMenu();
   RELAY_IDS.forEach(id => {
     state.relayFaults[id].coilFault = false;
     state.relayFaults[id].contactFault = false;
@@ -424,8 +573,12 @@ export function bindUIEvents() {
     }
   });
 
+  // Dismiss floating contactor fault menu on outside click
+  document.addEventListener('click', () => closeContactFaultMenu());
+
   // Keyboard shortcuts
   window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { closeContactFaultMenu(); return; }
     if (e.target && (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT')) return;
     if (e.key === 'ArrowRight') { e.preventDefault(); nextStep(); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); prevStep(); }

@@ -309,5 +309,52 @@ test('DX89 sends SHUTDOWN REQ! via MVB only when BOTH PB01 and PB02 are OFF', ()
   assert.equal(state.dx89ShutdownRequested, true, 'DX89 must send SHUTDOWN REQ! when both PB01 and PB02 are OFF');
 });
 
+test('Contactor fault injection supports stuck-current, toggle-stuck, stuck-on/off, and normal for NO and NC relays', async () => {
+  const { setContactFaultMode, isContactPhysicallyClosed } = await import('../src/ui/controls.js');
+  // Stub minimal DOM API so controls.js safely runs headless in Node
+  globalThis.document = { getElementById: () => null };
+
+  resetState();
+  state.mode = 'live';
+  evaluateCircuit(0.05);
+
+  // Initially in standby: NO contact KC1 is OPEN, NC contact KC5 is CLOSED
+  assert.equal(isContactPhysicallyClosed('KC1'), false);
+  assert.equal(isContactPhysicallyClosed('KC5'), true);
+
+  // 1. Toggle & Stuck on OPEN NO contact KC1 -> flips to CLOSED (ON) and stays stuck even without SBT
+  setContactFaultMode('KC1', 'toggle-stuck');
+  assert.equal(state.relayFaults.KC1.contactFault, true);
+  assert.equal(isContactPhysicallyClosed('KC1'), true);
+  runLiveSeconds(1.5);
+  assert.equal(state.contactStates.KC1, true, 'KC1 must remain stuck CLOSED');
+  assert.equal(state.nodes.wPB01, true, 'Stuck-CLOSED KC1 must energize PB01');
+
+  // 2. Toggle & Stuck again while already stuck -> flips to OPEN (OFF) and stays stuck
+  setContactFaultMode('KC1', 'toggle-stuck');
+  assert.equal(isContactPhysicallyClosed('KC1'), false);
+  runLiveSeconds(0.5);
+  assert.equal(state.nodes.wPB01, false, 'Flipped KC1 must de-energize PB01');
+
+  // 3. Toggle & Stuck on CLOSED NC contact KC5 -> flips to OPEN (OFF, actuated=true) and stays stuck
+  setContactFaultMode('KC5', 'toggle-stuck');
+  assert.equal(state.relayFaults.KC5.contactFault, true);
+  assert.equal(state.relayFaults.KC5.contactStuckState, true, 'NC KC5 stuck OPEN requires actuated=true');
+  assert.equal(isContactPhysicallyClosed('KC5'), false);
+
+  // 4. Direct stuck-on / stuck-off on NC contact KC5
+  setContactFaultMode('KC5', 'stuck-on');
+  assert.equal(isContactPhysicallyClosed('KC5'), true, 'stuck-on on NC KC5 must physically close it');
+  setContactFaultMode('KC5', 'stuck-off');
+  assert.equal(isContactPhysicallyClosed('KC5'), false, 'stuck-off on NC KC5 must physically open it');
+
+  // 5. Restore normal clears contactFault
+  setContactFaultMode('KC1', 'normal');
+  setContactFaultMode('KC5', 'normal');
+  assert.equal(state.relayFaults.KC1.contactFault, false);
+  assert.equal(state.relayFaults.KC5.contactFault, false);
+  delete globalThis.document;
+});
+
 
 
