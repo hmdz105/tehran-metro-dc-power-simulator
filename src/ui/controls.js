@@ -336,8 +336,8 @@ export function openContactFaultMenu(id, clientX, clientY) {
   menu.appendChild(btnOpen);
 
   const btnStuck = document.createElement('button');
-  btnStuck.className = `cfm-btn font-mono-tech ${isStuck ? 'cfm-state-stuck' : 'cfm-state-unstuck'}`;
-  btnStuck.textContent = isStuck ? '3- STUCK' : '3- UNSTUCK';
+  btnStuck.className = `cfm-btn font-mono-tech ${isStuck ? 'cfm-state-unstuck' : 'cfm-state-stuck'}`;
+  btnStuck.textContent = isStuck ? '3- 🔓 Unstuck' : '3- 🔒 Stuck';
   btnStuck.title = isStuck ? `Click to UNSTUCK ${id} (resume coil control)` : `Click to STUCK ${id} in its current position`;
   btnStuck.addEventListener('click', () => {
     toggleContactStuck(id);
@@ -392,8 +392,8 @@ export function buildRelayFaultGrid() {
     topRow.appendChild(coilBtn);
 
     const stuckBtn = document.createElement('button');
-    stuckBtn.className = `rf-btn font-mono-tech ${f.contactFault ? 'state-stuck' : 'state-unstuck'}`;
-    stuckBtn.textContent = f.contactFault ? 'STUCK' : 'UNSTUCK';
+    stuckBtn.className = `rf-btn font-mono-tech ${f.contactFault ? 'state-unstuck' : 'state-stuck'}`;
+    stuckBtn.textContent = f.contactFault ? '🔓 Unstuck' : '🔒 Stuck';
     stuckBtn.title = f.contactFault ? `Click to UNSTUCK ${id}` : `Click to STUCK ${id} in current position`;
     stuckBtn.addEventListener('click', () => toggleContactStuck(id));
     topRow.appendChild(stuckBtn);
