@@ -170,8 +170,8 @@ export function renderVisuals() {
       vis.aura.setAttribute('opacity', '1');
       vis.labelEl.setAttribute('fill', '#fca5a5');
       if (vis.faultBadge) {
-        vis.faultBadge.textContent = isClosed ? 'STUCK ON' : 'STUCK OFF';
-        vis.faultBadge.setAttribute('fill', '#f87171');
+        vis.faultBadge.textContent = 'STUCK';
+        vis.faultBadge.setAttribute('fill', '#ef4444');
         vis.faultBadge.setAttribute('visibility', 'visible');
       }
     } else if (contactInverted) {
