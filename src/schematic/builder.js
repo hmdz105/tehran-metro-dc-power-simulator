@@ -23,7 +23,7 @@ import {
 } from './data/consumerBanks.js';
 import { createSys1Config, createSys2Config } from './data/coreSystems.js';
 
-const ACM_COLOR_THRESHOLD_V = 112.0; // >= 112V (ACM ~114V) -> green; 110V (Battery) -> orange
+const ACM_COLOR_THRESHOLD_V = 107.5; // >= 107.5V (ACM 110V) -> green; 105V (Battery) -> orange
 const dcColor = null; // Auto-resolved per wire from each wire's own probed node voltage
 const dcBranchColor = () => ((state.nodeVoltages && state.nodeVoltages.w110) || 0) >= ACM_COLOR_THRESHOLD_V ? '#34d399' : '#fbbf24';
 
@@ -561,7 +561,7 @@ function buildCoreSystem(cfg, compLayer, onToggleBreaker, onToggleCoilFault, onT
   el('line', { x1: xColPower - 5, y1: yBatCenter - 1, x2: xColPower + 5, y2: yBatCenter - 1, stroke: '#fbbf24', 'stroke-width': 2 }, compLayer);
   el('line', { x1: xColPower - 10, y1: yBatCenter + 6, x2: xColPower + 10, y2: yBatCenter + 6, stroke: '#fbbf24', 'stroke-width': 3 }, compLayer);
   el('text', { x: xColPower - 32, y: yBatCenter - 4, 'text-anchor': 'end', fill: '#fbbf24', 'font-family': 'ui-monospace, monospace', 'font-size': 11.5, 'font-weight': '700' }, compLayer).textContent = batLabel;
-  el('text', { x: xColPower - 32, y: yBatCenter + 10, 'text-anchor': 'end', fill: '#fbbf24', 'font-family': 'ui-monospace, monospace', 'font-size': 10.5, 'font-weight': '700' }, compLayer).textContent = '110V';
+  el('text', { x: xColPower - 32, y: yBatCenter + 10, 'text-anchor': 'end', fill: '#fbbf24', 'font-family': 'ui-monospace, monospace', 'font-size': 10.5, 'font-weight': '700' }, compLayer).textContent = '105V';
   el('text', { x: xColPower + 16, y: yBatCenter - 14, fill: '#fbbf24', 'font-size': 11, 'font-weight': '700' }, compLayer).textContent = '+';
   el('text', { x: xColPower + 16, y: yBatCenter + 22, fill: '#94a3b8', 'font-size': 11, 'font-weight': '700' }, compLayer).textContent = '−';
   const batChargeTxt = el('text', { x: xColPower, y: yBatCenter + 21, 'text-anchor': 'middle', fill: '#34d399', 'font-family': 'ui-monospace, monospace', 'font-size': 7.8, 'font-weight': '700', visibility: 'hidden' }, compLayer);

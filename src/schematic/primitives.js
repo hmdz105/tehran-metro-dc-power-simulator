@@ -5,7 +5,7 @@ import { SVG_NS } from '../state/constants.js';
 import { state } from '../state/store.js';
 import { schematicVisuals } from './registry.js';
 
-const ACM_VOLTAGE_COLOR_THRESHOLD = 112.0;
+const ACM_VOLTAGE_COLOR_THRESHOLD = 107.5;
 
 function resolveWireColorFn(opts) {
   if (opts.ground) return () => '#9ca3af';

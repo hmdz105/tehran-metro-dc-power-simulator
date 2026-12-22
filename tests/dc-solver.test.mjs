@@ -46,7 +46,7 @@ test('DC network solver obeys Ohm law, KVL, KCL, and diode blocking', () => {
   assert.ok(Math.abs(reverse.branchCurrents.D1) < 1e-5);
 });
 
-test('Reverse battery charging (103a/113a) emerges from 114.5V ACM vs 110.0V battery topology', () => {
+test('Reverse battery charging (103a/113a) emerges from 110.0V ACM vs 105.0V battery topology', () => {
   resetState();
   state.mode = 'live';
   state.has750V = false; // Start on battery only
@@ -61,11 +61,11 @@ test('Reverse battery charging (103a/113a) emerges from 114.5V ACM vs 110.0V bat
   assert.equal(state.acm2Running, false);
   assert.equal(state.acm1ChargingGB1, false);
   assert.equal(state.acm2ChargingGB2, false);
-  assert.equal(state.pvl1Voltage, 110.0);
+  assert.equal(state.pvl1Voltage, 105.0);
   assert.ok(state.branchCurrents.GB1 > 0.05, 'GB1 should discharge (positive current)');
   assert.ok(state.branchCurrents.KM1_main > 0.05, 'Wire 103a current should flow upward');
 
-  // Restore 750V third rail -> ACM1 & ACM2 start at 114.5V and reverse-charge GB1/GB2
+  // Restore 750V third rail -> ACM1 & ACM2 start at 110.0V and reverse-charge GB1/GB2
   state.has750V = true;
   runLiveSeconds(0.2);
 
@@ -73,7 +73,7 @@ test('Reverse battery charging (103a/113a) emerges from 114.5V ACM vs 110.0V bat
   assert.equal(state.acm2Running, true);
   assert.equal(state.acm1ChargingGB1, true);
   assert.equal(state.acm2ChargingGB2, true);
-  assert.equal(state.pvl1Voltage, 114.5);
+  assert.equal(state.pvl1Voltage, 110.0);
   assert.ok(state.branchCurrents.KM1_main < -10, 'Wire 103a current should reverse into GB1');
   assert.ok(state.branchCurrents.GB1 < -10, 'GB1 should absorb charging current');
   assert.ok(state.branchCurrents.KM2_main < -10, 'Wire 113a current should reverse into GB2');
@@ -102,13 +102,13 @@ test('Note 5 ACM1 fault isolation emerges from VDB1 & VDB9 reverse-bias blocking
   assert.equal(state.acm1ChargingGB1, false);
   assert.equal(state.acm2ChargingGB2, true);
 
-  // VDB1 blocks Bus 110 (114.5V) from back-feeding into faulted ACM1 (w103 ≈ 0V)
+  // VDB1 blocks Bus 110 (110.0V) from back-feeding into faulted ACM1 (w103 ≈ 0V)
   assert.equal(state.diodeStates.VDB1, 'blocking');
   assert.equal(state.diodeStates.VDB2, 'conducting');
   assert.ok(state.nodeVoltages.w103 < 1.0);
-  assert.ok(state.nodeVoltages.w110 > 114.0);
+  assert.ok(state.nodeVoltages.w110 > 109.5);
 
-  // VDB9 blocks Bus 121 (~114.4V from Sys2) from cross-charging GB1 (110.0V)
+  // VDB9 blocks Bus 121 (~109.4V from Sys2) from cross-charging GB1 (105.0V)
   assert.equal(state.diodeStates.VDB9, 'blocking');
   assert.equal(state.diodeStates.VDB10, 'conducting');
   assert.ok(state.branchCurrents.GB1 > -0.05, 'GB1 must not be cross-charged by ACM2');
@@ -126,7 +126,7 @@ test('Relay coil open-circuit fault yields zero coil current & flyback diodes bl
   assert.equal(state.coils.KC1, false);
   assert.ok(state.branchCurrents.COIL_KC1 < 1e-5, 'Faulted KC1 coil should draw ~0A');
   assert.equal(state.coils.KC2, true);
-  assert.ok(state.branchCurrents.COIL_KC2 > 0.1, 'Healthy KC2 coil should draw ~0.11A');
+  assert.ok(state.branchCurrents.COIL_KC2 > 0.1, 'Healthy KC2 coil should draw ~0.105A');
 
   // All antiparallel flyback diodes must be reverse-biased (blocking) in steady-state DC
   for (const vdb of ['VDB3', 'VDB4', 'VDB5', 'VDB6', 'VDB7', 'VDB8', 'VDB13', 'VDB14']) {
@@ -166,20 +166,20 @@ test('Step mode populates nodeVoltages across buses and rails for the voltage pr
   resetState();
   state.mode = 'step';
 
-  // Step 1 (index 0): Bus 121 energized at 110V, Bus 110 and 24V at 0V
+  // Step 1 (index 0): Bus 121 energized at 105V, Bus 110 and 24V at 0V
   state.currentStep = 0;
   evaluateCircuit(1.0);
   assert.equal(state.nodeVoltages.GND, 0.0);
-  assert.ok(Math.abs(state.nodeVoltages.w121 - 110.0) < 0.01);
+  assert.ok(Math.abs(state.nodeVoltages.w121 - 105.0) < 0.01);
   assert.equal(state.nodeVoltages.w110, 0.0);
   assert.equal(state.nodeVoltages.w24v, 0.0);
 
-  // Step 6 (index 5): ACMs running -> Bus 110 at 114.5V, DCCP1 24V at 24.0V
+  // Step 6 (index 5): ACMs running -> Bus 110 at 110.0V, DCCP1 24V at 24.0V
   state.currentStep = 5;
   state.stepElapsed = 1.0;
   evaluateCircuit(0.05);
-  assert.ok(Math.abs(state.nodeVoltages.w110 - 114.5) < 0.1);
-  assert.ok(Math.abs(state.nodeVoltages.w110b - 114.5) < 0.1);
+  assert.ok(Math.abs(state.nodeVoltages.w110 - 110.0) < 0.1);
+  assert.ok(Math.abs(state.nodeVoltages.w110b - 110.0) < 0.1);
   assert.ok(Math.abs(state.nodeVoltages.w24v - 24.0) < 0.2);
 });
 
@@ -190,9 +190,9 @@ test('Open keys, breakers, contactors, and no-load branches carry exact 0A (stat
   // Standby: GB1/GB2 + QF1..QF4 closed, but SBT/FBT/KC1..KC4/KM1..KM2 are ALL OPEN
   evaluateCircuit(0.05);
 
-  // Bus 121 has static 110V potential, but ZERO current flows anywhere (no grounded load connected!)
-  assert.ok(Math.abs(state.nodeVoltages.w101 - 110.0) < 0.05);
-  assert.ok(Math.abs(state.nodeVoltages.w121 - 110.0) < 0.05);
+  // Bus 121 has static 105V potential, but ZERO current flows anywhere (no grounded load connected!)
+  assert.ok(Math.abs(state.nodeVoltages.w101 - 105.0) < 0.05);
+  assert.ok(Math.abs(state.nodeVoltages.w121 - 105.0) < 0.05);
   assert.equal(state.branchCurrents.SBT, 0);
   assert.equal(state.branchCurrents.FBT, 0);
   assert.equal(state.branchCurrents.KM1_main, 0);

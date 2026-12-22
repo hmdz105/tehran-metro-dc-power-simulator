@@ -9,11 +9,11 @@ import { state, resolveCoilState, resolveContactState } from '../state/store.js'
 export const steps = [
   {
     shortLabel: "01 · Batteries GB1/GB2 → QF1/QF2 → QF3/QF4 → VDB9/10 → Bus 121",
-    pathLabel: "GB1/GB2 (110V) → 101/111 → QF1/QF2 → 102/112 → QF3/QF4 → 105/115 → VDB9/VDB10 → Train Bus 121 (SBT)",
+    pathLabel: "GB1/GB2 (105V) → 101/111 → QF1/QF2 → 102/112 → QF3/QF4 → 105/115 → VDB9/VDB10 → Train Bus 121 (SBT)",
     titleEn: "Step 1: Battery Standby Path Energizes Train Bus 121 up to SBT",
-    descEn: "110VDC batteries GB1 and GB2 supply voltage through Wires 101/111, main breakers QF1/QF2 (Wires 102/112), standby breakers QF3/QF4 (Wires 105/115), and blocking diodes VDB9/VDB10 to energize Train Bus 121 across all cars up to the SBT start pushbutton.",
+    descEn: "105VDC batteries GB1 and GB2 supply voltage through Wires 101/111, main breakers QF1/QF2 (Wires 102/112), standby breakers QF3/QF4 (Wires 105/115), and blocking diodes VDB9/VDB10 to energize Train Bus 121 across all cars up to the SBT start pushbutton.",
     titleFa: "گام ۱: رسیدن ولتاژ باتری‌های GB1 و GB2 تا خط 121 و کلید فشاری SBT",
-    descFa: "ولتاژ 110VDC باتری‌های GB1 و GB2 از طریق خطوط 101/111، کلیدهای مینیاتوری QF1/QF2 (خطوط 102/112)، کلیدهای QF3/QF4 (خطوط 105/115) و دیودهای VDB9 و VDB10 به خط 121 و پوش‌باتن روشن کردن قطار (SBT) در کابین می‌رسد.",
+    descFa: "ولتاژ 105VDC باتری‌های GB1 و GB2 از طریق خطوط 101/111، کلیدهای مینیاتوری QF1/QF2 (خطوط 102/112)، کلیدهای QF3/QF4 (خطوط 105/115) و دیودهای VDB9 و VDB10 به خط 121 و پوش‌باتن روشن کردن قطار (SBT) در کابین می‌رسد.",
     camera: "startup",
     apply: () => {
       const b = state.breakers;
@@ -79,12 +79,12 @@ export const steps = [
     }
   },
   {
-    shortLabel: "04 · Coils KM1/KM2 Energize → KM1/KM2 Close → Bus 110 (110V)",
-    pathLabel: "107/117 → Coils KM1 & KM2 (Red) → KM1/2 Close → 103a/113a → ACM → 103/113 → Bus 110 (110V) → QF24/25 → 124/125",
+    shortLabel: "04 · Coils KM1/KM2 Energize → KM1/KM2 Close → Bus 110 (105V)",
+    pathLabel: "107/117 → Coils KM1 & KM2 (Red) → KM1/2 Close → 103a/113a → ACM → 103/113 → Bus 110 (105V) → QF24/25 → 124/125",
     titleEn: "Step 4: Main Contactor Coils KM1 & KM2 Energize → Contactors Close & Power Bus 110",
-    descEn: "Wires 107 & 117 energize main contactor coils KM1 & KM2 (glowing red), closing KM1 & KM2 main contacts (glowing red) and sending battery voltage via 103a/113a → ACM1/2 (B+ internal link) → 103/113 → VDB1/2 to energize Main Bus 110 (PVL1 = 110.0V, DCCP1 = 24VDC) as well as control lines 124 & 125 through QF24 & QF25 while ACM1 and ACM2 are still off.",
+    descEn: "Wires 107 & 117 energize main contactor coils KM1 & KM2 (glowing red), closing KM1 & KM2 main contacts (glowing red) and sending battery voltage via 103a/113a → ACM1/2 (B+ internal link) → 103/113 → VDB1/2 to energize Main Bus 110 (PVL1 = 105.0V, DCCP1 = 24VDC) as well as control lines 124 & 125 through QF24 & QF25 while ACM1 and ACM2 are still off.",
     titleFa: "گام ۴: برقدار شدن بوبین KM1/KM2، بسته شدن کنتاکتورها و برقدار شدن خط 110",
-    descFa: "خطوط 107 و 117 بوبین کنتاکتورهای اصلی KM1 و KM2 را برقدار می‌کنند (درخشش قرمز) و تیغه‌های KM1 و KM2 بسته شده (درخشش قرمز) و ولتاژ باتری از مسیر 103a/113a ← لینک داخلی ACM ← 103/113 ← VDB1/2 به خط اصلی 110 (110V روی PVL1 و 24VDC در DCCP1) و همچنین خطوط کنترل 124 و 125 از طریق QF24 و QF25 می‌رسد در حالی که ACM1 و ACM2 هنوز خاموش هستند.",
+    descFa: "خطوط 107 و 117 بوبین کنتاکتورهای اصلی KM1 و KM2 را برقدار می‌کنند (درخشش قرمز) و تیغه‌های KM1 و KM2 بسته شده (درخشش قرمز) و ولتاژ باتری از مسیر 103a/113a ← لینک داخلی ACM ← 103/113 ← VDB1/2 به خط اصلی 110 (105V روی PVL1 و 24VDC در DCCP1) و همچنین خطوط کنترل 124 و 125 از طریق QF24 و QF25 می‌رسد در حالی که ACM1 و ACM2 هنوز خاموش هستند.",
     camera: "core",
     apply: (t = STEP_RELAY_DELAY) => {
       const b = state.breakers;
@@ -104,7 +104,7 @@ export const steps = [
       state.nodes.w110b = state.nodes.w110 && b.QF5;
       state.nodes.w209 = state.nodes.w110 && b.QF17;
       state.nodes.w24v = state.nodes.w209;
-      state.pvl1Voltage = state.nodes.w110b ? 110.0 : 0;
+      state.pvl1Voltage = state.nodes.w110b ? 105.0 : 0;
     }
   },
   {
@@ -125,12 +125,12 @@ export const steps = [
     }
   },
   {
-    shortLabel: "06 · ACM1/ACM2 Supply Bus 110 (114.5V) & Charge Batteries via 103a/113a",
-    pathLabel: "ACM1/2 → 103/113 → Bus 110 (114.5V)  +  Reversed Charge: ACM1/2 (B+) → 103a/113a → KM1/2 → 102/112 → GB1/2",
+    shortLabel: "06 · ACM1/ACM2 Supply Bus 110 (110V) & Charge Batteries via 103a/113a",
+    pathLabel: "ACM1/2 → 103/113 → Bus 110 (110V)  +  Reversed Charge: ACM1/2 (B+) → 103a/113a → KM1/2 → 102/112 → GB1/2",
     titleEn: "Step 6: ACM1 & ACM2 Supply Bus 110 & Reverse-Charge Batteries via 103a/113a",
-    descEn: "Once LVR closes, ACM1 & ACM2 supply Main Bus 110 via Wires 103/113 at 114.5V (PVL1) AND reverse the current direction from ACM1/ACM2 (B+) back through Wires 103a/113a → closed KM1/KM2 → 102/112 → QF1/QF2 → 101/111 to charge batteries GB1 & GB2! (Note 5: VDB1 & VDB9 block cross-charging if ACM1 faults).",
-    titleFa: "گام ۶: تغذیه خط 110 (114.5V) و شارژ معکوس باتری‌های GB1 و GB2 از طریق خطوط 103a و 113a",
-    descFa: "پس از وصل LVR، مبدل‌های ACM1 و ACM2 علاوه بر تغذیه خط 110 از طریق خطوط 103/113 (114.5V روی PVL1)، جریان را به صورت معکوس از ترمینال B+ در ACM1/ACM2 ← خطوط 103a/113a ← تیغه بسته KM1/KM2 ← خطوط 102/112 ← کلیدهای QF1/QF2 ← خطوط 101/111 به باتری‌های GB1 و GB2 می‌فرستند تا باتری‌ها شارژ شوند.",
+    descEn: "Once LVR closes, ACM1 & ACM2 supply Main Bus 110 via Wires 103/113 at 110.0V (PVL1) AND reverse the current direction from ACM1/ACM2 (B+) back through Wires 103a/113a → closed KM1/KM2 → 102/112 → QF1/QF2 → 101/111 to charge batteries GB1 & GB2! (Note 5: VDB1 & VDB9 block cross-charging if ACM1 faults).",
+    titleFa: "گام ۶: تغذیه خط 110 (110V) و شارژ معکوس باتری‌های GB1 و GB2 از طریق خطوط 103a و 113a",
+    descFa: "پس از وصل LVR، مبدل‌های ACM1 و ACM2 علاوه بر تغذیه خط 110 از طریق خطوط 103/113 (110.0V روی PVL1)، جریان را به صورت معکوس از ترمینال B+ در ACM1/ACM2 ← خطوط 103a/113a ← تیغه بسته KM1/KM2 ← خطوط 102/112 ← کلیدهای QF1/QF2 ← خطوط 101/111 به باتری‌های GB1 و GB2 می‌فرستند تا باتری‌ها شارژ شوند.",
     camera: "core",
     apply: () => {
       const b = state.breakers;
@@ -141,7 +141,7 @@ export const steps = [
         state.nodes.w103 = false;
       }
       if (state.nodes.w110b) {
-        state.pvl1Voltage = (state.acm1Running || state.acm2Running) ? 114.5 : 110.0;
+        state.pvl1Voltage = (state.acm1Running || state.acm2Running) ? 110.0 : 105.0;
       }
     }
   },
@@ -212,9 +212,9 @@ export const steps = [
     shortLabel: "09 · KC3/KC4 Count 0→30s · (5s) VCU Stops ACMs → (30s) KM1/KM2 Cut Power (0V)",
     pathLabel: "106a/116a Off → KC3/4 Coils Off → Count 0→30s · [5s] VCU Stops ACM1/2 → [30s] KC3/4 Open → KM1/2 Coils Off → KM1/2 Open (0.0V)",
     titleEn: "Step 9: KC3 & KC4 Count 0→30s · VCU Turns Off ACMs (5s) → KM1 & KM2 Cut Battery Power (30s)",
-    descEn: "With Wires 106a & 116a dead, off-delay timer coils KC3 & KC4 de-energize (glowing blue) and count from 0 to 30 seconds. At ~5s, VCU turns off ACM1 & ACM2 via software command (PVL1 drops from 114.5V to 110.0V battery). Once the 30s countdown finishes, KC3 & KC4 contacts open (glowing blue), cutting Wires 107 & 117 so KM1 & KM2 coils drop out (glowing blue; VDB3/4 absorb back-EMF) and KM1 & KM2 main contactors open, cutting battery power to the ACMs and dropping Main Bus 110 & PVL1 to 0.0V!",
+    descEn: "With Wires 106a & 116a dead, off-delay timer coils KC3 & KC4 de-energize (glowing blue) and count from 0 to 30 seconds. At ~5s, VCU turns off ACM1 & ACM2 via software command (PVL1 drops from 110.0V to 105.0V battery). Once the 30s countdown finishes, KC3 & KC4 contacts open (glowing blue), cutting Wires 107 & 117 so KM1 & KM2 coils drop out (glowing blue; VDB3/4 absorb back-EMF) and KM1 & KM2 main contactors open, cutting battery power to the ACMs and dropping Main Bus 110 & PVL1 to 0.0V!",
     titleFa: "گام ۹: شمارش ۰ تا ۳۰ ثانیه‌ای KC3/KC4، خاموشی ACMها (۵ ثانیه) و قطع تغذیه توسط KM1/KM2 (۳۰ ثانیه)",
-    descFa: "با قطع خطوط 106a و 116a، بوبین تایمرهای KC3 و KC4 بی‌برق شده (درخشش آبی) و شمارش ۰ تا ۳۰ ثانیه آغاز می‌شود. حدود ۵ ثانیه پس از فرمان MVB، مبدل‌های ACM1 و ACM2 با فرمان VCU خاموش می‌شوند (PVL1 از 114.5V به 110.0V باتری می‌رسد). با اتمام ۳۰ ثانیه، تیغه‌های KC3 و KC4 باز شده و برق بوبین‌های KM1 و KM2 (خطوط 107 و 117) قطع می‌شود و کنتاکتورهای اصلی KM1 و KM2 باز شده، برق باتری به ACMها قطع می‌گردد و خط 110 و PVL1 صفر می‌شوند.",
+    descFa: "با قطع خطوط 106a و 116a، بوبین تایمرهای KC3 و KC4 بی‌برق شده (درخشش آبی) و شمارش ۰ تا ۳۰ ثانیه آغاز می‌شود. حدود ۵ ثانیه پس از فرمان MVB، مبدل‌های ACM1 و ACM2 با فرمان VCU خاموش می‌شوند (PVL1 از 110.0V به 105.0V باتری می‌رسد). با اتمام ۳۰ ثانیه، تیغه‌های KC3 و KC4 باز شده و برق بوبین‌های KM1 و KM2 (خطوط 107 و 117) قطع می‌شود و کنتاکتورهای اصلی KM1 و KM2 باز شده، برق باتری به ACMها قطع می‌گردد و خط 110 و PVL1 صفر می‌شوند.",
     camera: "core",
     apply: () => {
       const b = state.breakers;
@@ -287,7 +287,7 @@ export const steps = [
       state.nodes.w110b = state.nodes.w110 && b.QF5;
       state.nodes.w209 = state.nodes.w110 && b.QF17;
       state.nodes.w24v = state.nodes.w209;
-      state.pvl1Voltage = state.nodes.w110b ? ((state.acm1Running || state.acm2Running) ? 114.5 : 110.0) : 0;
+      state.pvl1Voltage = state.nodes.w110b ? ((state.acm1Running || state.acm2Running) ? 110.0 : 105.0) : 0;
     }
   }
 ];

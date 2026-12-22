@@ -1,6 +1,6 @@
 {
   "name": "tehran-metro-dc-power-simulator",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "description": "Offline-capable interactive DC Power Supply Circuit Simulator for Tehran Metro AC Train (DKZ11A-00-00-000DY Sh.12)",
   "type": "module",
   "scripts": {

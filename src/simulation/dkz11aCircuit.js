@@ -8,8 +8,8 @@
 import { RELAY_IDS } from '../state/constants.js';
 import { solveDcNetwork } from './dcNetwork.js';
 
-export const DKZ_BATTERY_VOLTAGE = 110.0;
-export const DKZ_ACM_VOLTAGE = 114.5;
+export const DKZ_BATTERY_VOLTAGE = 105.0;
+export const DKZ_ACM_VOLTAGE = 110.0;
 export const DKZ_DCCP1_VOLTAGE = 24.0;
 export const DKZ_ACTIVE_NODE_V = 55.0;       // Threshold to classify a 110V wire/bus as energized
 export const DKZ_ACTIVE_24V_V = 12.0;        // Threshold to classify the 24V rail as energized
@@ -83,8 +83,8 @@ export function buildDkz11aComponents(inputs) {
     // ---- 1. DC Voltage Sources (Batteries GB1/GB2, Regulated ACM1/ACM2, DCCP1 24V) ----
     { id: 'GB1', type: 'voltage_source', pos: 'w101', neg: 'GND', voltage: DKZ_BATTERY_VOLTAGE, resistance: 0.08, enabled: true },
     { id: 'GB2', type: 'voltage_source', pos: 'w111', neg: 'GND', voltage: DKZ_BATTERY_VOLTAGE, resistance: 0.08, enabled: true },
-    { id: 'ACM1', type: 'voltage_source', pos: 'w103', neg: 'GND', voltage: DKZ_ACM_VOLTAGE, resistance: 0.001, enabled: !!acm1Enabled },
-    { id: 'ACM2', type: 'voltage_source', pos: 'w113', neg: 'GND', voltage: DKZ_ACM_VOLTAGE, resistance: 0.001, enabled: !!acm2Enabled },
+    { id: 'ACM1', type: 'voltage_source', pos: 'w103', neg: 'GND', voltage: DKZ_ACM_VOLTAGE, resistance: 0.0005, enabled: !!acm1Enabled },
+    { id: 'ACM2', type: 'voltage_source', pos: 'w113', neg: 'GND', voltage: DKZ_ACM_VOLTAGE, resistance: 0.0005, enabled: !!acm2Enabled },
     { id: 'DCCP1', type: 'voltage_source', pos: 'w24v', neg: 'GND', voltage: DKZ_DCCP1_VOLTAGE, resistance: 0.05, enabled: !!dccp1Enabled },
 
     // ---- 2. Main & Standby Miniature Circuit Breakers (MCBs) ----

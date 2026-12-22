@@ -35,7 +35,7 @@ test('Step-by-step walkthrough energizes buses and reaches 114.5V with battery c
   // Step 4: KM1/KM2 close -> Main Bus 110 powered by battery (110.0V) + DCCP1 24V ON
   steps[3].apply(STEP_RELAY_DELAY);
   assert.equal(state.nodes.w110, true);
-  assert.equal(state.pvl1Voltage, 110.0);
+  assert.equal(state.pvl1Voltage, 105.0);
   assert.equal(state.nodes.w24v, true);
 
   // Step 6: ACM1/ACM2 running -> 114.5V & reverse battery charging
@@ -44,7 +44,7 @@ test('Step-by-step walkthrough energizes buses and reaches 114.5V with battery c
   assert.equal(state.acm2Running, true);
   assert.equal(state.acm1ChargingGB1, true);
   assert.equal(state.acm2ChargingGB2, true);
-  assert.equal(state.pvl1Voltage, 114.5);
+  assert.equal(state.pvl1Voltage, 110.0);
 });
 
 test('Step 9 off-delay sequence: VCU stops ACMs at 5s, KM1/KM2 open after 30s + 1s delay', () => {
@@ -57,7 +57,7 @@ test('Step 9 off-delay sequence: VCU stops ACMs at 5s, KM1/KM2 open after 30s + 
   steps[8].apply();
   assert.equal(state.vcuAcmShutdown, false);
   assert.equal(state.acm1Running, true);
-  assert.equal(state.pvl1Voltage, 114.5);
+  assert.equal(state.pvl1Voltage, 110.0);
 
   // At t=6s (after 5s VCU stop): ACMs stopped, Bus 110 drops to 110.0V battery, lines 124/125 stay live
   state.stepTimerElapsed = 6.0;
@@ -67,7 +67,7 @@ test('Step 9 off-delay sequence: VCU stops ACMs at 5s, KM1/KM2 open after 30s + 
   assert.equal(state.acm2Running, false);
   assert.equal(state.nodes.w124, true);
   assert.equal(state.nodes.w125, true);
-  assert.equal(state.pvl1Voltage, 110.0);
+  assert.equal(state.pvl1Voltage, 105.0);
 
   // At t=30s + 1.0s post-timer delay: KM1/KM2 open, Main Bus 110, 124/125 & PVL1 drop to 0V
   state.stepTimerElapsed = 30.0;
@@ -97,7 +97,7 @@ test('Live mode full startup (SBT) and shutdown (FBT) with 5s VCU and 30s KC3/KC
   assert.equal(state.nodes.w110, true);
   assert.equal(state.acm1Running, true);
   assert.equal(state.acm2Running, true);
-  assert.equal(state.pvl1Voltage, 114.5);
+  assert.equal(state.pvl1Voltage, 110.0);
 
   // Hold FBT for 2.5s to energize KC5/KC6 and drop KC1/KC2 latch
   state.fbtPressed = true;
@@ -115,7 +115,7 @@ test('Live mode full startup (SBT) and shutdown (FBT) with 5s VCU and 30s KC3/KC
   assert.equal(state.acm1Running, false);
   assert.equal(state.nodes.w124, true);
   assert.equal(state.nodes.w125, true);
-  assert.equal(state.pvl1Voltage, 110.0);
+  assert.equal(state.pvl1Voltage, 105.0);
 
   // Advance remaining 26s (total > 30s + 1s KM1/KM2 drop) -> Train fully shut down
   runLiveSeconds(26.0);
@@ -140,7 +140,7 @@ test('Note 5 fault isolation: ACM1 fault isolates Sys1 while ACM2 powers Bus 110
   assert.equal(state.acm2Running, true);
   assert.equal(state.acm2ChargingGB2, true);
   assert.equal(state.nodes.w110, true);
-  assert.equal(state.pvl1Voltage, 114.5);
+  assert.equal(state.pvl1Voltage, 110.0);
 });
 
 test('Circuit breaker trips affect PVL1 (QF5), DCCP1 (QF17), and Bus 121 (QF1/QF2)', () => {
@@ -148,7 +148,7 @@ test('Circuit breaker trips affect PVL1 (QF5), DCCP1 (QF17), and Bus 121 (QF1/QF
   state.mode = 'step';
 
   steps[5].apply(STEP_RELAY_DELAY);
-  assert.equal(state.pvl1Voltage, 114.5);
+  assert.equal(state.pvl1Voltage, 110.0);
   assert.equal(state.nodes.w24v, true);
 
   // Trip QF5 -> PVL1 voltmeter reads 0V while Bus 110 remains live
@@ -208,7 +208,7 @@ test('Relay coil faults prevent coil energization and cascade cleanly in Step & 
   assert.equal(state.contactStates.KM1, true);
   assert.equal(state.contactStates.KM2, false); // System 2 shut down normally
   assert.equal(state.nodes.w110, true);
-  assert.equal(state.pvl1Voltage, 114.5);
+  assert.equal(state.pvl1Voltage, 110.0);
 });
 
 test('Relay contactor stuck faults freeze contact position despite coil commands in Live mode', () => {
@@ -252,7 +252,7 @@ test('Relay contactor stuck faults freeze contact position despite coil commands
   assert.equal(state.contactStates.KM2, false);
   assert.equal(state.nodes.w103a, true);
   assert.equal(state.nodes.w110, true);
-  assert.equal(state.pvl1Voltage, 110.0);
+  assert.equal(state.pvl1Voltage, 105.0);
 });
 
 test('Timed contact (KC3) stuck closed & NC contact (KC5) stuck open alter downstream logic', () => {

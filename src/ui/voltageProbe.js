@@ -109,7 +109,7 @@ function resolveWireProbeReading(wire) {
   } else if (meta.node && state.nodeVoltages && typeof state.nodeVoltages[meta.node] === 'number') {
     voltage = state.nodeVoltages[meta.node];
   } else if (wire.evalFn && wire.evalFn()) {
-    voltage = (state.acm1Running || state.acm2Running) ? 114.5 : 110.0;
+    voltage = (state.acm1Running || state.acm2Running) ? 110.0 : 105.0;
   }
 
   let current = null;
@@ -122,10 +122,10 @@ function resolveWireProbeReading(wire) {
     status = meta.statusFn();
   } else if (meta.node === 'GND' || wire.isGround) {
     status = 'GND REFERENCE (0V)';
-  } else if (voltage >= 112.0) {
+  } else if (voltage >= 107.5) {
     status = 'LIVE · ACM REGULATED';
   } else if (voltage >= 55.0) {
-    status = 'LIVE · BATTERY 110V';
+    status = 'LIVE · BATTERY 105V';
   } else if (voltage >= 12.0 && voltage <= 30.0) {
     status = 'LIVE · DCCP1 24VDC';
   } else if (voltage > 0.5) {
@@ -244,7 +244,7 @@ export function updateVoltageProbeReadout() {
     voltEl.textContent = `${reading.voltage.toFixed(2)} V`;
     if (reading.isGround) {
       voltEl.style.color = '#94a3b8';
-    } else if (reading.voltage >= 112.0) {
+    } else if (reading.voltage >= 107.5) {
       voltEl.style.color = '#34d399';
     } else if (reading.voltage >= 55.0) {
       voltEl.style.color = '#fbbf24';

@@ -247,7 +247,7 @@ export function renderVisuals() {
     } else if (item.run) {
       item.cfg.acmBoxEl.setAttribute('stroke', '#10b981');
       item.cfg.acmStatusEl.setAttribute('fill', '#34d399');
-      item.cfg.acmStatusEl.textContent = item.chg ? `LVR ON · CHG ${item.cfg.w103aNum}` : 'LVR ON · 114.5V';
+      item.cfg.acmStatusEl.textContent = item.chg ? `LVR ON · CHG ${item.cfg.w103aNum}` : 'LVR ON · 110.0V';
     } else {
       item.cfg.acmBoxEl.setAttribute('stroke', '#475569');
       item.cfg.acmStatusEl.setAttribute('fill', '#64748b');
@@ -273,8 +273,8 @@ export function renderVisuals() {
   if (pvlSvgVisual) {
     const v = state.pvl1Voltage;
     pvlSvgVisual.readout.textContent = `${v.toFixed(1)}V`;
-    pvlSvgVisual.readout.setAttribute('fill', v > 112 ? '#34d399' : (v > 0 ? '#fbbf24' : '#94a3b8'));
-    pvlSvgVisual.circle.setAttribute('stroke', v > 112 ? '#10b981' : (v > 0 ? '#f59e0b' : '#475569'));
+    pvlSvgVisual.readout.setAttribute('fill', v > 107.5 ? '#34d399' : (v > 0 ? '#fbbf24' : '#94a3b8'));
+    pvlSvgVisual.circle.setAttribute('stroke', v > 107.5 ? '#10b981' : (v > 0 ? '#f59e0b' : '#475569'));
   }
   if (dccpSvgVisual) {
     const on24 = state.nodes.w24v;
@@ -294,13 +294,13 @@ export function renderVisuals() {
   const hdrPvl = document.getElementById('hdr-pvl1');
   if (hdrPvl) {
     hdrPvl.textContent = `${state.pvl1Voltage.toFixed(1)}V`;
-    hdrPvl.style.color = state.pvl1Voltage > 112 ? '#34d399' : (state.pvl1Voltage > 0 ? '#fbbf24' : '#94a3b8');
+    hdrPvl.style.color = state.pvl1Voltage > 107.5 ? '#34d399' : (state.pvl1Voltage > 0 ? '#fbbf24' : '#94a3b8');
   }
   const telePvl = document.getElementById('tele-pvl1');
   if (telePvl) {
-    const src = state.pvl1Voltage > 112 ? ' (ACM)' : (state.pvl1Voltage > 0 ? ' (BAT)' : '');
+    const src = state.pvl1Voltage > 107.5 ? ' (ACM)' : (state.pvl1Voltage > 0 ? ' (BAT)' : '');
     telePvl.textContent = `${state.pvl1Voltage.toFixed(1)}V${src}`;
-    telePvl.style.color = state.pvl1Voltage > 112 ? '#34d399' : (state.pvl1Voltage > 0 ? '#fbbf24' : '#94a3b8');
+    telePvl.style.color = state.pvl1Voltage > 107.5 ? '#34d399' : (state.pvl1Voltage > 0 ? '#fbbf24' : '#94a3b8');
   }
   const teleDccp = document.getElementById('tele-dccp1');
   if (teleDccp) {
